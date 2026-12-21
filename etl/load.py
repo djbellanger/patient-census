@@ -4,9 +4,10 @@ Extract:   read each FHIR Bundle (one JSON file per patient).
 Transform: flatten the nested FHIR resources into flat rows.
 Load:      write the rows into the tables defined in etl/schema.sql.
 
-The load is idempotent: every run rebuilds the tables from scratch inside a
-single transaction, so running it twice gives the same database as running
-it once, and a failed run leaves the previous database untouched.
+The load is idempotent: every run rebuilds the clinical tables from scratch
+inside a single transaction, so running it twice gives the same clinical
+data as running it once, and a failed run leaves the previous database
+untouched. Each run, success or failure, is recorded in etl_run.
 
 Usage:
     python etl/load.py --input synthea/output/fhir --db data/census.db
@@ -18,9 +19,12 @@ import re
 import sqlite3
 import sys
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
-SCHEMA = Path(__file__).with_name("schema.sql")
+HERE = Path(__file__).parent
+SCHEMA = HERE / "schema.sql"                         # clinical tables, rebuilt each run
+CONFIG_SCHEMA = HERE / "config_schema.sql"           # etl_run: kept across runs
 
 # Hours per FHIR Timing.repeat.periodUnit. Month and year are left out on
 # purpose: they are not fixed lengths, so they are reported as unparsed.
@@ -210,22 +214,61 @@ def transform_bundle(bundle, stats):
     return rows
 
 
+def run_sql_file(conn, path):
+    """Run each statement in a .sql file inside the current transaction.
+
+    (sqlite3's executescript() would commit first, which breaks the
+    all-or-nothing guarantee, so statements are run one at a time.)
+    """
+    statement = ""
+    for line in path.read_text().splitlines(keepends=True):
+        statement += line
+        if sqlite3.complete_statement(statement):
+            conn.execute(statement)
+            statement = ""
+
+
+def now_utc():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def start_run(conn):
+    """Story 1.3: record that a run started, committed straight away so
+    even a run that crashes leaves a trace in etl_run."""
+    run_sql_file(conn, CONFIG_SCHEMA)
+    run_id = conn.execute("INSERT INTO etl_run (started_at) VALUES (?)",
+                          (now_utc(),)).lastrowid
+    conn.commit()
+    return run_id
+
+
+def finish_run(conn, run_id, rows_loaded, errors):
+    conn.execute(
+        "UPDATE etl_run SET finished_at = ?, rows_loaded = ?, errors = ? WHERE run_id = ?",
+        (now_utc(), rows_loaded, "\n".join(errors) or None, run_id))
+    conn.commit()
+
+
 def load(input_dir, db_path):
     files = sorted(Path(input_dir).glob("*.json"))
     if not files:
         sys.exit(f"No .json files found in {input_dir}")
 
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_path)
+    # isolation_level=None: Python won't open transactions behind our back;
+    # this code says exactly where each one begins and ends.
+    conn = sqlite3.connect(db_path, isolation_level=None)
     stats = Counter()
     counts = Counter()
     errors = []
 
+    conn.execute("BEGIN")
+    run_id = start_run(conn)
     try:
-        # executescript commits anything pending, so run the schema first,
-        # then do the whole load as one transaction.
-        conn.executescript(SCHEMA.read_text())
+        # One transaction for the whole refresh, schema included. If
+        # anything below fails, the database is left exactly as it was.
         conn.execute("BEGIN")
+        run_sql_file(conn, SCHEMA)
         for path in files:
             # A savepoint per file: if one file fails partway, undo just
             # that file's rows, record the error, and keep going.
@@ -243,13 +286,15 @@ def load(input_dir, db_path):
                 conn.execute("RELEASE bundle")
                 errors.append(f"{path.name}: {type(exc).__name__}: {exc}")
         conn.commit()
-    except Exception:
+    except BaseException as exc:
         conn.rollback()
-        raise
-    finally:
+        finish_run(conn, run_id, 0, errors + [f"RUN FAILED: {type(exc).__name__}: {exc}"])
         conn.close()
+        raise
 
-    return counts, stats, errors, len(files)
+    finish_run(conn, run_id, sum(counts.values()), errors)
+    conn.close()
+    return run_id, counts, stats, errors, len(files)
 
 
 def main():
@@ -258,9 +303,9 @@ def main():
     parser.add_argument("--db", default="data/census.db", help="SQLite file to (re)build")
     args = parser.parse_args()
 
-    counts, stats, errors, n_files = load(args.input, args.db)
+    run_id, counts, stats, errors, n_files = load(args.input, args.db)
 
-    print(f"Loaded {n_files} bundles into {args.db}")
+    print(f"Run {run_id}: loaded {n_files} bundles into {args.db}")
     for table in INSERTS:
         print(f"  {table:<20} {counts[table]:>8,} rows")
     unparsed = {k: v for k, v in stats.items() if k.startswith("unparsed_timing")}
