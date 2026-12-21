@@ -7,8 +7,10 @@ reused until the parameters change or the ETL reloads the database.
 """
 
 import os
+import sqlite3
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
 import query_runner
@@ -30,3 +32,32 @@ def run_named(name, params=None):
     if key not in cache:
         cache[key] = query_runner.run_named(DB_PATH, name, query_log(), params)
     return cache[key]
+
+
+def settings():
+    """as_of and window_hours from the simulated MAR, via sql/app_settings.sql."""
+    result = run_named("app_settings")
+    return dict(zip(result.columns, result.rows[0]))
+
+
+def show_query(name, params=None):
+    """Run sql/<name>.sql for a page and render the outcome.
+
+    Returns the QueryResult, or None when the query is a stub or failed.
+    A stub shows "not written yet"; a SQL mistake shows SQLite's message,
+    so the author can fix it.
+    """
+    try:
+        result = run_named(name, params)
+    except query_runner.StubQuery:
+        st.info(f"Not written yet: sql/{name}.sql is a stub. Its header comment "
+                "describes the requirement and the expected columns.")
+        return None
+    except sqlite3.Error as exc:
+        st.error(f"sql/{name}.sql failed. SQLite says: {exc}")
+        return None
+    st.caption(f"{len(result.rows):,} rows in {result.ms} ms  ·  sql/{name}.sql  ·  "
+               "full query in the SQL console's query log")
+    st.dataframe(pd.DataFrame(result.rows, columns=result.columns),
+                 use_container_width=True, hide_index=True)
+    return result

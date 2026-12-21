@@ -1,0 +1,35 @@
+-- F1: Census (story 3.1)
+-- Author: product owner. Status: NOT WRITTEN YET (stub).
+--
+-- REQUIREMENT
+--   One row per living patient (patient.deceased = 0), narrowed by the
+--   filters below.
+--
+-- PARAMETERS (the Census page passes these in)
+--   :name_search   text. '' means no name filter. Otherwise keep patients
+--                  whose name contains the text, ignoring upper/lower case.
+--   :min_age       whole years, inclusive.
+--   :max_age       whole years, inclusive.
+--   :sex           'female', 'male', or '' for everyone.
+--   :as_of         the fixed "now" (ISO timestamp, e.g. 2026-12-21T12:00:00+00:00).
+--                  Compute age as of this date, not today's date.
+--
+-- EXPECTED COLUMNS, in this order
+--   patient_id              patient.patient_id
+--   name                    patient.name
+--   age                     whole years at :as_of
+--   sex                     patient.sex
+--   active_condition_count  rows in condition with status = 'active';
+--                           0 (not blank) for a patient with none
+--   last_encounter_date     date part (YYYY-MM-DD) of the patient's most
+--                           recent encounter.start_at; blank if none
+--
+-- SORT
+--   name, A to Z.
+--
+-- TABLES
+--   patient, condition, encounter (columns in etl/schema.sql).
+--
+-- DONE WHEN (README F1)
+--   The census loads in under 2 seconds, and every filter change logs
+--   this query in the SQL console.
