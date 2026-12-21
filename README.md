@@ -161,7 +161,11 @@ scripts/generate_data.sh
 # 2. Load it (safe to rerun: each run rebuilds the database)
 python etl/load.py --input synthea/output/fhir --db data/census.db
 
-# 3. Launch
-pip install streamlit
+# 3. Launch (from the repo root)
+pip install -r requirements.txt
 streamlit run app/main.py
+
+# Optional: run the tests
+pip install pytest
+python -m pytest
 ```
