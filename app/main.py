@@ -10,7 +10,7 @@ from views import census, sql_console, worklists
 st.set_page_config(page_title="Patient Census", layout="wide")
 
 pages = st.navigation([
-    st.Page(census.render, title="Census", url_path="census", default=True),
+    st.Page(census.render, title="Census", default=True),   # served at the root address
     st.Page(worklists.render, title="Worklists", url_path="worklists"),
     st.Page(sql_console.render, title="SQL console", url_path="sql-console"),
 ])
