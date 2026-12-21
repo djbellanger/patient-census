@@ -23,6 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import simulate_mar
+import snapshot
 
 HERE = Path(__file__).parent
 SCHEMA = HERE / "schema.sql"                         # clinical tables, rebuilt each run
@@ -320,6 +321,7 @@ def load(input_dir, db_path, as_of=simulate_mar.DEFAULT_AS_OF):
 
     finish_run(conn, run_id, sum(counts.values()), errors)
     conn.close()
+    snapshot.save_clean_copy(db_path)   # story 5.2: what reset_db.py restores
     return run_id, counts, stats, errors, len(files)
 
 
@@ -334,6 +336,7 @@ def main():
     run_id, counts, stats, errors, n_files = load(args.input, args.db, args.as_of)
 
     print(f"Run {run_id}: loaded {n_files} bundles into {args.db}")
+    print(f"Clean copy saved to {snapshot.clean_path(args.db)} (reset_db.py restores it)")
     for table in INSERTS:
         print(f"  {table:<20} {counts[table]:>8,} rows")
     unparsed = {k: v for k, v in stats.items() if k.startswith("unparsed_timing")}
