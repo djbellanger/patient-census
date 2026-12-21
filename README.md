@@ -146,6 +146,15 @@ Clinical tables are rebuilt on every ETL run. `etl_run` and `vital_threshold` ar
 
 Purpose: Claude chat gives me ticket-style drills, and I investigate them with my own SQL in the console.
 
+**Epic 6: Look and feel**
+- [ ] 6.1 Dark mode: a light and a dark theme, switchable in the app
+  - Built with Streamlit's own theming (`.streamlit/config.toml`), no custom CSS.
+  - **Done when:** both themes are defined; the app follows the computer's light or dark setting by default; a user can switch with Settings in the app menu (top right); the sidebar says where the switch is; and the "demonstration only" notice is readable in both themes (checked with screenshots).
+- *Proposed, not yet accepted:*
+  - 6.2 Worklist counts at a glance: a summary row on the Census page with the living patient count and each worklist's row count, taken from the existing worklist queries (no new SQL).
+  - 6.3 Color-coded flags: overdue hours and HIGH or LOW vitals shown in color bands, always alongside the text, so the meaning never depends on color alone.
+  - 6.4 Plain-language column headers: show "Hours overdue" instead of `hours_overdue`, done in the page code so the SQL column names stay as specified.
+
 **Later (v2 ideas)**
 - "Pull live" button against the public HAPI FHIR test server
 - Export a worklist to CSV
