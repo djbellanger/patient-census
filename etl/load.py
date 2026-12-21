@@ -33,6 +33,10 @@ SEED_THRESHOLDS = HERE / "seed_vital_threshold.sql"  # default thresholds
 # purpose: they are not fixed lengths, so they are reported as unparsed.
 PERIOD_HOURS = {"h": 1, "d": 24, "wk": 24 * 7}
 
+# LOINC codes the worklists report on (README F4). When an observation
+# carries several codes, one of these wins over the first one listed.
+REPORTED_LOINC = {"8867-4", "8480-6", "8310-5", "59408-5", "9279-1"}
+
 
 # ---------------------------------------------------------------- helpers
 
@@ -76,6 +80,20 @@ def frequency_hours(dosage, stats):
         return period * PERIOD_HOURS[unit] / freq
     stats["unparsed_timing:" + json.dumps(repeat, sort_keys=True)] += 1
     return None
+
+
+def observation_code(concept):
+    """Pick the LOINC code to store for an observation.
+
+    One reading can carry several codes. Synthea codes pulse oximetry as
+    2708-6 (oxygen saturation in arterial blood) first and 59408-5 (SpO2 by
+    pulse oximetry) second. If any code is one the worklists report on,
+    keep that one; otherwise keep the first.
+    """
+    for coding in (concept or {}).get("coding", []):
+        if coding.get("code") in REPORTED_LOINC:
+            return coding["code"], coding.get("display")
+    return first_coding(concept)
 
 
 # ------------------------------------------------------------- transforms
@@ -155,7 +173,7 @@ def t_observation(r):
     rows = []
 
     def row(obs_id, concept, source):
-        loinc, display = first_coding(concept)
+        loinc, display = observation_code(concept)
         value = value_text = unit = None
         if "valueQuantity" in source:
             value = source["valueQuantity"].get("value")
@@ -168,7 +186,7 @@ def t_observation(r):
 
     rows.append(row(r["id"], r.get("code"), r))
     for comp in r.get("component", []):
-        loinc, _ = first_coding(comp.get("code"))
+        loinc, _ = observation_code(comp.get("code"))
         rows.append(row(f"{r['id']}:{loinc}", comp.get("code"), comp))
     return rows
 
