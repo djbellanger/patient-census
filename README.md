@@ -133,11 +133,11 @@ Synthea FHIR bundles (JSON)
 ## Running it
 
 ```bash
-# 1. Generate data (needs Java 17+); see Synthea's README for details
-./run_synthea -p 200
+# 1. Generate data (needs Java 17+; downloads Synthea on first run)
+scripts/generate_data.sh
 
-# 2. Load it
-python etl/load.py --input path/to/synthea/output/fhir --db data/census.db
+# 2. Load it (safe to rerun: each run rebuilds the database)
+python etl/load.py --input synthea/output/fhir --db data/census.db
 
 # 3. Launch
 pip install streamlit
