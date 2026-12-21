@@ -1,0 +1,17 @@
+# Generated data: never committed (reproduce with scripts/generate_data.sh)
+data/
+output/
+synthea/
+*.db
+
+# Synthea jar (downloaded by the generation script)
+*.jar
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Private working notes
+HANDOFF.md
