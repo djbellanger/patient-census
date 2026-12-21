@@ -67,8 +67,11 @@ def count_rows(name, params=None):
         return "error"
 
 
-def show_query(name, params=None):
+def show_query(name, params=None, style=None, legend=None):
     """Run sql/<name>.sql for a page and render the outcome.
+
+    style: optional function that takes a DataFrame and returns a pandas
+    Styler (story 6.3 color bands). legend: a caption explaining the colors.
 
     Returns the QueryResult, or None when the query is a stub or failed.
     A stub shows "not written yet"; a SQL mistake shows SQLite's message,
@@ -85,6 +88,9 @@ def show_query(name, params=None):
         return None
     st.caption(f"{len(result.rows):,} rows in {result.ms} ms  ·  sql/{name}.sql  ·  "
                "full query in the SQL console's query log")
-    st.dataframe(pd.DataFrame(result.rows, columns=result.columns),
+    frame = pd.DataFrame(result.rows, columns=result.columns)
+    if legend:
+        st.caption(legend)
+    st.dataframe(style(frame) if style else frame,
                  use_container_width=True, hide_index=True)
     return result
