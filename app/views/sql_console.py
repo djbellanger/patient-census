@@ -29,10 +29,15 @@ def render_log_tab():
     st.caption(f"{len(entries)} queries this session, newest first. "
                "The log resets when you refresh the page.")
     for i, e in enumerate(entries):
-        label = f"{e.ran_at}  ·  {e.name}  ·  {len(e.rows):,} rows  ·  {e.ms} ms"
+        if e.error:
+            label = f"{e.ran_at}  ·  {e.name}  ·  FAILED  ·  {e.ms} ms"
+        else:
+            label = f"{e.ran_at}  ·  {e.name}  ·  {len(e.rows):,} rows  ·  {e.ms} ms"
         if e.truncated:
             label += "  ·  capped"
         with st.expander(label, expanded=(i == 0)):
+            if e.error:
+                st.error(f"SQLite says: {e.error}")
             st.code(e.sql.strip(), language="sql")
             if e.params:
                 st.caption("Parameters: " + ", ".join(f":{k} = {v!r}" for k, v in e.params.items()))

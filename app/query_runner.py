@@ -47,6 +47,7 @@ class QueryResult:
     ms: float
     ran_at: str
     truncated: bool = False
+    error: str = None        # SQLite's message when the query failed
 
 
 @dataclass
@@ -141,12 +142,25 @@ def load_sql(name):
     return sql
 
 
+def log_failure(log, name, sql, params, exc, start):
+    """A query that ran and failed is still a query the app ran: log it,
+    with SQLite's message, so the author can see what went wrong."""
+    log.add(QueryResult(name=name, sql=sql, params=dict(params or {}), columns=[],
+                        rows=[], ms=round((time.perf_counter() - start) * 1000, 1),
+                        ran_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                        error=str(exc)))
+
+
 def run_named(db_path, name, log, params=None):
     """Run sql/<name>.sql with named parameters (:param in the SQL) and log it."""
     sql = load_sql(name)
     conn = connect_read_only(db_path)
+    start = time.perf_counter()
     try:
         result = _execute(conn, name, sql, params)
+    except sqlite3.Error as exc:
+        log_failure(log, name, sql, params, exc, start)
+        raise
     finally:
         conn.close()
     log.add(result)
@@ -171,19 +185,24 @@ def run_console(db_path, sql, log):
     """Run SQL typed into the query tab: read-only, one statement, 1,000-row cap."""
     check_console_sql(sql)
     conn = connect_read_only(db_path)
+    name = "Query tab (ad hoc)"
+    start = time.perf_counter()
     try:
-        result = _execute(conn, "Query tab (ad hoc)", sql, None, cap=ROW_CAP)
+        result = _execute(conn, name, sql, None, cap=ROW_CAP)
     except sqlite3.ProgrammingError as exc:
         if "one statement" in str(exc):
             raise RefusedQuery(
                 "Refused: run one statement at a time (remove the extra ';' statements).") from exc
+        log_failure(log, name, sql, None, exc, start)
         raise
     except sqlite3.DatabaseError as exc:
         if conn.blocked:
             raise RefusedQuery(
                 "Refused: this tab is read-only, and the query tries to "
                 f"{' and '.join(sorted(set(conn.blocked)))}.") from exc
-        raise  # an ordinary SQL mistake: the caller shows SQLite's own message
+        # An ordinary SQL mistake: log it, and the caller shows SQLite's message.
+        log_failure(log, name, sql, None, exc, start)
+        raise
     finally:
         conn.close()
     log.add(result)

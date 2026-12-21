@@ -35,7 +35,14 @@ def run_named(name, params=None):
     # runs the new query instead of showing the cached result.
     key = (name, tuple(sorted((params or {}).items())), db_version, sql_version)
     if key not in cache:
-        cache[key] = query_runner.run_named(DB_PATH, name, query_log(), params)
+        try:
+            cache[key] = query_runner.run_named(DB_PATH, name, query_log(), params)
+        except sqlite3.Error as exc:
+            # Cache the failure too, so a broken query is logged once per
+            # save, not once per click.
+            cache[key] = exc
+    if isinstance(cache[key], Exception):
+        raise cache[key]
     return cache[key]
 
 

@@ -124,9 +124,31 @@ def test_console_not_flagged_when_under_cap(db):
     assert not qr.run_console(db, "SELECT * FROM patient LIMIT 999", qr.QueryLog()).truncated
 
 
-def test_sql_mistakes_surface_as_sqlite_errors(db):
+def test_sql_mistakes_surface_as_sqlite_errors_and_are_logged(db):
+    log = qr.QueryLog()
     with pytest.raises(sqlite3.OperationalError, match="no such table"):
-        qr.run_console(db, "SELECT * FROM nope", qr.QueryLog())
+        qr.run_console(db, "SELECT * FROM nope", log)
+    [entry] = log.entries
+    assert "no such table" in entry.error and entry.sql == "SELECT * FROM nope"
+
+
+def test_failed_named_query_is_logged_with_its_error(db, sql_dir):
+    (sql_dir / "broken.sql").write_text("SELECT missing_column FROM patient")
+    log = qr.QueryLog()
+    with pytest.raises(sqlite3.OperationalError):
+        qr.run_named(db, "broken", log, {"as_of": "x"})
+    [entry] = log.entries
+    assert entry.name == "broken"
+    assert "no such column: missing_column" in entry.error
+    assert entry.params == {"as_of": "x"}
+
+
+def test_missing_parameter_is_logged_as_a_failure(db, sql_dir):
+    (sql_dir / "needs_param.sql").write_text("SELECT * FROM patient WHERE sex = :sex")
+    log = qr.QueryLog()
+    with pytest.raises(sqlite3.ProgrammingError):
+        qr.run_named(db, "needs_param", log, {})
+    assert log.entries[0].error
 
 
 def test_missing_database_explains_how_to_build_it(tmp_path):
