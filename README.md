@@ -160,6 +160,14 @@ Purpose: Claude chat gives me ticket-style drills, and I investigate them with m
 - [ ] 6.4 Plain-language column headers: "Hours overdue" instead of `hours_overdue`.
   - **Done when:** every census and worklist table shows readable headers; the SQL column names stay exactly as the stubs specify; and the change lives in the page code only. The SQL console keeps raw column names on purpose, since there you're reading your own query's output.
 
+**Epic 7: Laptop readiness**
+- [ ] 7.1 One setup path from a fresh clone, on Windows (Git Bash) and Linux
+  - **Done when:** `scripts/setup.sh` checks the prerequisites (Python 3.10+, Java 17+, Git), creates a virtual environment, installs requirements, generates the data, loads it, and runs the tests; a fresh clone passes it end to end; known Windows pitfalls are handled in code (line endings, file paths given to Java and SQLite, text encoding); and the README's run steps use it.
+- [ ] 7.2 `CLAUDE.md`: the working agreement, so Claude Code on any machine follows it
+  - **Done when:** it covers who writes the worklist SQL, review without rewriting, one story per commit attributed only to the product owner, flagging scope, teaching concept names, no em dashes, and how to behave during a drill; and it holds nothing personal.
+- [ ] 7.3 `docs/PRACTICE.md`: how a practice shift works
+  - **Done when:** it walks a shift from clock-in to clock-out: reset, get a ticket, investigate in the console, write up the finding, check the answer, reset.
+
 **Later (v2 ideas)**
 - "Pull live" button against the public HAPI FHIR test server
 - Export a worklist to CSV
