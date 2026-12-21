@@ -86,3 +86,9 @@ def test_answer_keys_are_gitignored():
     out = subprocess.run(["git", "check-ignore", "data/drills/abc123.json",
                           "data/census.clean.db"], cwd=ROOT, capture_output=True, text=True)
     assert out.stdout.split() == ["data/drills/abc123.json", "data/census.clean.db"]
+
+
+def test_scenarios_doc_matches_the_script():
+    doc = (ROOT / "docs" / "SCENARIOS.md").read_text(encoding="utf-8")
+    for name, (_, symptom) in drills.SCENARIOS.items():
+        assert f"| `{name}` | {symptom} |" in doc
