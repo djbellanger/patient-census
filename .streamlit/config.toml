@@ -1,3 +1,22 @@
 [browser]
 # Don't send usage statistics to Streamlit's servers.
 gatherUsageStats = false
+
+# Story 6.1: a light and a dark theme. With both defined, the app follows
+# the computer's light or dark setting, and users can switch between
+# System, Light, and Dark in the app menu (top right).
+#
+# The accent is a calm clinical blue, not Streamlit's default red: in a
+# hospital tool red means "abnormal" or "alert", so it is kept for flags.
+
+[theme.light]
+primaryColor = "#1d5fa8"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f2f5f9"
+textColor = "#1b2733"
+
+[theme.dark]
+primaryColor = "#6aa6e8"
+backgroundColor = "#10151c"
+secondaryBackgroundColor = "#1a222d"
+textColor = "#e4e8ee"

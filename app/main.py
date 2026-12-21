@@ -15,5 +15,9 @@ pages = st.navigation([
     st.Page(sql_console.render, title="SQL console", url_path="sql-console"),
 ])
 
-st.sidebar.caption("Synthetic data from Synthea. Demonstration only; not clinical guidance.")
+# Regular text, not a faded caption: the notice must stay readable in
+# both themes (story 6.1).
+st.sidebar.markdown("**Demonstration only.** Synthetic data from Synthea; "
+                    "not clinical guidance.")
+st.sidebar.caption("Light or dark theme: the ⋮ menu at the top right (System, Light, or Dark).")
 pages.run()
