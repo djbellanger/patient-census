@@ -52,6 +52,21 @@ def settings():
     return dict(zip(result.columns, result.rows[0]))
 
 
+def count_rows(name, params=None):
+    """Row count of sql/<name>.sql for a summary tile (story 6.2).
+
+    Uses the same cached run as the query's own page, so the count always
+    matches that page and isn't logged twice. Returns a number, or a short
+    status: "not written" for a stub, "error" for a failing query.
+    """
+    try:
+        return len(run_named(name, params).rows)
+    except query_runner.StubQuery:
+        return "not written"
+    except sqlite3.Error:
+        return "error"
+
+
 def show_query(name, params=None):
     """Run sql/<name>.sql for a page and render the outcome.
 
