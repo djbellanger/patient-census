@@ -67,6 +67,26 @@ def count_rows(name, params=None):
         return "error"
 
 
+# Story 6.4: plain-language headers for page tables. The SQL column names
+# stay exactly as the stubs specify; only the label on screen changes.
+HEADERS = {
+    "patient_id": "Patient ID",
+    "active_condition_count": "Active conditions",
+    "last_encounter_date": "Last encounter",
+    "frequency_hours": "Frequency (hours)",
+    "last_given": "Last given",
+    "hours_overdue": "Hours overdue",
+    "measured_at": "Measured at",
+    "low": "Low limit",
+    "high": "High limit",
+}
+
+
+def header(column):
+    """hours_overdue -> Hours overdue, unless HEADERS says otherwise."""
+    return HEADERS.get(column, column.replace("_", " ").capitalize())
+
+
 def show_query(name, params=None, style=None, legend=None):
     """Run sql/<name>.sql for a page and render the outcome.
 
@@ -92,5 +112,6 @@ def show_query(name, params=None, style=None, legend=None):
     if legend:
         st.caption(legend)
     st.dataframe(style(frame) if style else frame,
-                 use_container_width=True, hide_index=True)
+                 use_container_width=True, hide_index=True,
+                 column_config={c: st.column_config.Column(header(c)) for c in frame.columns})
     return result

@@ -155,7 +155,7 @@ Purpose: Claude chat gives me ticket-style drills, and I investigate them with m
 - [ ] 6.3 Color-coded flags: overdue hours and HIGH or LOW vitals shown in color bands, always alongside the text.
   - **Done when:** overdue rows are banded (more than 4 hours overdue stands out from 1 to 4 hours); HIGH and LOW flags are colored differently; the meaning is always in the text too; the colors are readable in both themes; and a legend explains the bands.
 - [ ] 6.4 Plain-language column headers: "Hours overdue" instead of `hours_overdue`.
-  - **Done when:** every table shows readable headers; the SQL column names stay exactly as the stubs specify; and the change lives in the page code only.
+  - **Done when:** every census and worklist table shows readable headers; the SQL column names stay exactly as the stubs specify; and the change lives in the page code only. The SQL console keeps raw column names on purpose, since there you're reading your own query's output.
 
 **Later (v2 ideas)**
 - "Pull live" button against the public HAPI FHIR test server
