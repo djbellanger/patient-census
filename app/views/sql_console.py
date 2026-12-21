@@ -1,5 +1,5 @@
 """F5 SQL console. Story 2.3 (query log tab), story 2.4 (query tab), and
-story 8.1 (library tab)."""
+stories 8.1 and 8.2 (library tab)."""
 
 import sqlite3
 
@@ -95,44 +95,71 @@ def render_query_tab():
 
 
 def render_save_form(sql):
-    """Story 8.1: save the query that just ran (not later edits to the box)."""
+    """Stories 8.1 and 8.2: save the query that just ran (not later edits to the box)."""
     with st.expander("Save to library"):
         with st.form("save_to_library", clear_on_submit=False):
-            name = st.text_input("Name", placeholder="e.g. Patients with no encounters")
-            description = st.text_input("What it does (one line)",
-                                        placeholder="e.g. Living patients who have never had a visit")
-            replace = st.checkbox("Replace an entry with the same name")
+            title = st.text_input("Title", placeholder="e.g. #1003 Patients with no encounters")
+            ask = st.text_input("Ask: the request in plain English, as the requester would say it",
+                                placeholder="e.g. Which living patients have never had a visit?")
+            pattern = st.text_input("Pattern: the SQL patterns used, separated by commas",
+                                    placeholder="e.g. anti-join, NOT EXISTS")
+            gotchas = st.text_area("Gotchas: bugs you hit or traps to watch for, and the fix (optional)",
+                                   height=90)
+            dialect = st.text_area("Dialect: what changes in Oracle and SQL Server "
+                                   "(optional; leave blank and Claude fills it in on review)", height=70)
+            author = st.text_input("Author", value=library.DEFAULT_AUTHOR)
+            replace = st.checkbox("Replace an entry with the same title")
             if st.form_submit_button("Save"):
                 try:
-                    entry = library.save(name, description, sql, replace=replace)
-                    st.success(f'Saved "{entry.name}" to sql/library/{entry.slug}.sql')
+                    entry = library.save(title, ask, pattern, sql, gotchas=gotchas, dialect=dialect,
+                                         author=author, replace=replace)
+                    st.success(f'Saved "{entry.title}" to sql/library/{entry.slug}.sql '
+                               "and updated sql/LIBRARY.md")
                 except library.LibraryError as exc:
                     st.warning(str(exc))
 
 
 def render_library_tab():
-    """Story 8.1: browse, search, load, and delete saved queries."""
+    """Stories 8.1 and 8.2: browse, search, load, and delete saved queries."""
     all_entries = library.entries()
     if not all_entries:
         st.caption("Your library is empty. Run a query in the Query tab, then use "
                    "\"Save to library\" under the results. Saved queries are files in "
                    "sql/library/, so resets and reloads never erase them.")
         return
-    search = st.text_input("Search name, description, or SQL", key="library_search")
+    search = st.text_input("Search titles, asks, patterns, gotchas, dialect notes, or SQL",
+                           key="library_search")
     found = [e for e in all_entries if e.matches(search)]
-    st.caption(f"{len(found)} of {len(all_entries)} saved queries  ·  files in sql/library/")
+    st.caption(f"{len(found)} of {len(all_entries)} saved queries  ·  files in sql/library/  ·  "
+               "index in sql/LIBRARY.md")
 
     confirm = st.session_state.get("confirm_delete")
     for entry in found:
-        with st.expander(f"{entry.name}  ·  {entry.description or 'no description'}"):
-            st.code(entry.sql, language="sql")
-            st.caption(f"sql/library/{entry.slug}.sql" + (f"  ·  saved {entry.saved}" if entry.saved else ""))
+        note = library.status(entry)
+        with st.expander(entry.title + (f"  ·  {note}" if note else "")):
+            # st.text, not markdown: SQL text like -- or * must show as typed
+            st.markdown("**Ask**")
+            st.text(entry.purpose or "(blank)")
+            st.markdown("**Pattern**")
+            st.text(entry.pattern or "(blank)")
+            if entry.has_sql:
+                st.code(entry.sql, language="sql")
+            else:
+                note = " ".join(line.lstrip("-").strip() for line in entry.sql.splitlines())
+                st.info(f"No SQL in this file yet. {note}".strip(), icon=None)
+            st.markdown("**Gotchas**")
+            st.text(entry.gotchas or "None noted.")
+            st.markdown("**Dialect (Oracle, SQL Server)**")
+            st.text(entry.dialect or "Not filled in yet. Ask Claude to review it.")
+            st.caption(f"sql/library/{entry.slug}.sql  ·  {entry.author or 'no author'}"
+                       + (f"  ·  {entry.date}" if entry.date else ""))
             load, remove, _ = st.columns([2, 1, 3])
-            if load.button("Load into Query tab", key=f"load_{entry.slug}", type="primary"):
-                st.session_state.pending_load = (entry.name, entry.sql)
+            if load.button("Load into Query tab", key=f"load_{entry.slug}", type="primary",
+                           disabled=not entry.has_sql):
+                st.session_state.pending_load = (entry.title, entry.sql)
                 st.rerun()
             if confirm == entry.slug:
-                st.warning(f'Delete "{entry.name}"? This removes the file.')
+                st.warning(f'Delete "{entry.title}"? This removes the file.')
                 yes, no, _ = st.columns([2, 1, 3])
                 if yes.button("Yes, delete", key=f"yes_{entry.slug}"):
                     library.delete(entry.slug)

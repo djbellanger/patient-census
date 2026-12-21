@@ -13,7 +13,9 @@ Working agreement for Claude Code in this repository. The README is the source o
 - Never write or rewrite those queries unless the product owner asks you to in so many words. Change a stub's header comment only when asked.
 - When handed a query: run it, review it against the stub's header (requirement, columns in order, sort, parameters), explain each mistake and why it's wrong, and suggest a fix in words or as a small hint. Don't hand back a rewritten query unless asked.
 - Plumbing queries (for example `sql/app_settings.sql`, `etl/*.sql`) are Claude's.
-- `sql/library/` is the product owner's personal SQL library (story 8.1). Don't add, edit, or delete entries unless asked. When reviewing their SQL, you may suggest that a query is worth saving there.
+- `sql/library/` is the product owner's personal SQL library (stories 8.1 and 8.2). Don't add, edit, or delete entries unless asked. When reviewing their SQL, you may suggest that a query is worth saving there.
+- Library standards (story 8.2): every file has the full header (Title, Ask, Pattern, Gotchas, Dialect, Author, Date; format in `sql/library/README.md`). The product owner writes the query and the other fields; when a Dialect line is blank, fill it in on review (Oracle and SQL Server differences). Rebuild `sql/LIBRARY.md` with `python scripts/library_index.py` after any hand edit.
+- The library stays generic: synthetic data and this project's table names only. If anything pasted for the library looks like real patient data (PHI) or a real hospital's or employer's SQL or table names, stop and flag it before saving.
 
 ## Drills (Epic 5)
 
@@ -44,6 +46,7 @@ python -m streamlit run app/main.py                                # the app
 python etl/load.py --input synthea/output/fhir --db data/census.db # reload data (idempotent)
 python scripts/inject_scenario.py --list                           # drills
 python scripts/reset_db.py                                         # restore clean data, end drills
+python scripts/library_index.py                                    # rebuild sql/LIBRARY.md
 python -m pytest -q                                                # tests
 ```
 
@@ -51,7 +54,7 @@ python -m pytest -q                                                # tests
 
 - `etl/`: FHIR to SQLite load (`load.py`), schema, simulated MAR (story 1.5), clean copy for resets.
 - `app/`: Streamlit pages (`views/`), the query runner (`query_runner.py`), page state (`state.py`).
-- `sql/`: one file per query the app runs; `sql/library/` holds the product owner's saved queries.
+- `sql/`: one file per query the app runs; `sql/library/` holds the product owner's saved queries, indexed in `sql/LIBRARY.md`.
 - `scripts/`: data generation, setup, drills.
 - `docs/`: `SCENARIOS.md` (drills), `PRACTICE.md` (how a practice shift works).
 - `tests/`: pytest; tests build their own small databases and never touch `data/census.db`.

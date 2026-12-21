@@ -46,7 +46,7 @@ Work only from the symptom and the data.
 
 Every query you run is in the query log, which is your audit trail. If you get stuck, ask Claude Code for a hint. It will coach, not solve (see `CLAUDE.md`).
 
-**Build your toolkit as you go.** When a query proves useful (a duplicate check, a count by table, a "latest row per patient" pattern), save it from the Query tab with "Save to library" and a one-line description. Next shift, find it in the Library tab instead of rewriting it from memory. Saved queries are files in `sql/library/`, so resets never erase them; commit them to keep them on every machine.
+**Build your toolkit as you go.** When a query proves useful (a duplicate check, a count by table, a "latest row per patient" pattern), save it from the Query tab with "Save to library": a title, the ask in the requester's words, the pattern, and any gotchas you hit. Next shift, find it in the Library tab or in `sql/LIBRARY.md` (grouped by pattern) instead of rewriting it from memory. Saved queries are files in `sql/library/`, so resets never erase them; commit them to keep them on every machine.
 
 ## 5. Write it up
 
