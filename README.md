@@ -141,8 +141,11 @@ Clinical tables are rebuilt on every ETL run. `etl_run` and `vital_threshold` ar
 
 **Epic 5: Analyst drills**
 - [ ] 5.1 `scripts/inject_scenario.py`: apply a named, reversible data problem to `census.db` (examples: duplicate patient, missed dose, bad timestamp, changed threshold, order with unparsed frequency)
+  - **Done when:** the 5 example scenarios exist; each picks a random target every run, so the code shows how a problem is made but never which rows; `--random` applies a scenario without saying which; each run adds a row to a `drill_log` table that says a drill is active and when, but never what changed; the answer key is written only to the gitignored `data/drills/` folder and shown only with `--reveal`; and `reset_db.py` undoes every scenario.
 - [ ] 5.2 `scripts/reset_db.py`: restore a clean database from the last ETL run
+  - **Done when:** every successful ETL run saves a clean copy; the reset restores it exactly; the reset prints a fingerprint of the database before and after and whether each matches the clean copy; and a test proves a reset after every scenario gives back the clean copy.
 - [ ] 5.3 `docs/SCENARIOS.md`: list of available scenarios with a one-line description each (no answers in the repo)
+  - **Done when:** every scenario in `inject_scenario.py --list` is in the doc, described by the symptom a user would report, never by the rows it changes.
 
 Purpose: Claude chat gives me ticket-style drills, and I investigate them with my own SQL in the console.
 
