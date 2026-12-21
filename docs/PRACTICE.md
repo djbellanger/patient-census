@@ -24,6 +24,7 @@ Real analysts start with a quick look that the data is healthy before anyone cal
 
 Pick one:
 
+- **Request ticket:** take the next open ticket in [TICKETS.md](TICKETS.md). These are report requests, not data problems: write the query, check it, and save it to your library (its stub is already there).
 - **Named drill:** ask for a ticket (in a Claude chat, or from a teammate). It names a scenario from [SCENARIOS.md](SCENARIOS.md) and describes the symptom the way a nurse or manager would. Apply it:
   ```bash
   python scripts/inject_scenario.py <scenario>
