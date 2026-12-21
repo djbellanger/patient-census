@@ -1,8 +1,12 @@
 """Story 2.2: the shared query runner.
 
 Every query the app runs goes through here, so every query is timed and
-logged. run_named() runs a reviewed .sql file from sql/ (census,
-worklists). It uses a read-only connection. The app can look at the reporting
+logged. Two entry points:
+
+- run_named(): runs a reviewed .sql file from sql/ (census, worklists).
+- run_console(): runs SQL typed into the query tab, with guardrails.
+
+Both use a read-only connection. The app can look at the reporting
 database but never change it.
 
 This module has no Streamlit code in it, so it can be tested on its own.
@@ -23,6 +27,10 @@ ROW_CAP = 1000
 # Anything not on this list (INSERT, DELETE, CREATE, PRAGMA, ATTACH...) is denied.
 READ_ACTIONS = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ,
                 sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE}
+
+
+class RefusedQuery(Exception):
+    """A query the console will not run. The message is shown to the user."""
 
 
 class StubQuery(Exception):
@@ -139,6 +147,43 @@ def run_named(db_path, name, log, params=None):
     conn = connect_read_only(db_path)
     try:
         result = _execute(conn, name, sql, params)
+    finally:
+        conn.close()
+    log.add(result)
+    return result
+
+
+# --------------------------------------------------------------- console
+
+def check_console_sql(sql):
+    """First guardrail: a clear refusal for anything that isn't SELECT or WITH."""
+    body = strip_comments(sql).strip()
+    if not body:
+        raise RefusedQuery("Type a query first.")
+    first = body.split(None, 1)[0].upper()
+    if first not in ("SELECT", "WITH"):
+        raise RefusedQuery(
+            f"Refused: this tab is read-only. Queries must start with SELECT or WITH; "
+            f"this one starts with {first}.")
+
+
+def run_console(db_path, sql, log):
+    """Run SQL typed into the query tab: read-only, one statement, 1,000-row cap."""
+    check_console_sql(sql)
+    conn = connect_read_only(db_path)
+    try:
+        result = _execute(conn, "Query tab (ad hoc)", sql, None, cap=ROW_CAP)
+    except sqlite3.ProgrammingError as exc:
+        if "one statement" in str(exc):
+            raise RefusedQuery(
+                "Refused: run one statement at a time (remove the extra ';' statements).") from exc
+        raise
+    except sqlite3.DatabaseError as exc:
+        if conn.blocked:
+            raise RefusedQuery(
+                "Refused: this tab is read-only, and the query tries to "
+                f"{' and '.join(sorted(set(conn.blocked)))}.") from exc
+        raise  # an ordinary SQL mistake: the caller shows SQLite's own message
     finally:
         conn.close()
     log.add(result)

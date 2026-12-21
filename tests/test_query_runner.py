@@ -1,4 +1,4 @@
-"""Tests for the query runner (story 2.2).
+"""Tests for the query runner (stories 2.2 and 2.4).
 
 Each test builds a tiny database of its own, so the tests don't need
 Synthea data and can't damage data/census.db.
@@ -70,3 +70,65 @@ def test_stub_file_is_reported_not_run(db, sql_dir):
     with pytest.raises(qr.StubQuery):
         qr.run_named(db, "stub", log)
     assert log.entries == []
+
+
+def test_log_is_newest_first(db, sql_dir):
+    log = qr.QueryLog()
+    qr.run_console(db, "SELECT 1", log)
+    qr.run_console(db, "SELECT 2", log)
+    assert [e.sql for e in log.entries] == ["SELECT 2", "SELECT 1"]
+
+
+# ---------------------------------------------------- 2.4 console guardrails
+
+@pytest.mark.parametrize("sql", [
+    "SELECT * FROM patient LIMIT 5",
+    "select * from patient limit 5",
+    "-- a comment first\nSELECT * FROM patient LIMIT 5",
+    "/* block comment */ SELECT * FROM patient LIMIT 5",
+    "WITH f AS (SELECT * FROM patient WHERE sex = 'female') SELECT * FROM f LIMIT 5",
+])
+def test_reads_are_allowed(db, sql):
+    assert len(qr.run_console(db, sql, qr.QueryLog()).rows) == 5
+
+
+@pytest.mark.parametrize("sql, message", [
+    ("DELETE FROM patient", "starts with DELETE"),
+    ("UPDATE patient SET name = 'x'", "starts with UPDATE"),
+    ("DROP TABLE patient", "starts with DROP"),
+    ("PRAGMA table_info(patient)", "starts with PRAGMA"),
+    ("ATTACH 'other.db' AS other", "starts with ATTACH"),
+    # Passes the keyword check, stopped by the read-only filter:
+    ("WITH x AS (SELECT 1) DELETE FROM patient", "DELETE rows"),
+    ("WITH x AS (SELECT 1) UPDATE patient SET name = 'x'", "UPDATE rows"),
+    ("WITH x AS (SELECT 1) INSERT INTO patient SELECT * FROM patient", "INSERT rows"),
+    # A second statement smuggled in after a SELECT:
+    ("SELECT 1; DROP TABLE patient", "one statement at a time"),
+    ("", "Type a query first"),
+])
+def test_writes_are_refused_with_a_clear_message(db, sql, message):
+    log = qr.QueryLog()
+    with pytest.raises(qr.RefusedQuery, match=message):
+        qr.run_console(db, sql, log)
+    assert patient_count(db) == 1500   # nothing changed
+    assert log.entries == []           # refused queries never ran, so aren't logged
+
+
+def test_console_caps_at_1000_rows(db):
+    result = qr.run_console(db, "SELECT * FROM patient", qr.QueryLog())
+    assert len(result.rows) == 1000
+    assert result.truncated
+
+
+def test_console_not_flagged_when_under_cap(db):
+    assert not qr.run_console(db, "SELECT * FROM patient LIMIT 999", qr.QueryLog()).truncated
+
+
+def test_sql_mistakes_surface_as_sqlite_errors(db):
+    with pytest.raises(sqlite3.OperationalError, match="no such table"):
+        qr.run_console(db, "SELECT * FROM nope", qr.QueryLog())
+
+
+def test_missing_database_explains_how_to_build_it(tmp_path):
+    with pytest.raises(FileNotFoundError, match="Run the ETL first"):
+        qr.run_console(tmp_path / "missing.db", "SELECT 1", qr.QueryLog())
