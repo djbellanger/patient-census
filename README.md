@@ -70,7 +70,8 @@ Synthea FHIR bundles (JSON)
 | `condition` | Condition | condition_id, patient_id, code, display, onset, status |
 | `allergy` | AllergyIntolerance | allergy_id, patient_id, code, display, criticality |
 | `medication_request` | MedicationRequest | request_id, patient_id, med_code, med_display, status, authored_on, as_needed, dosage_text, frequency_hours |
-| `medication_admin` | MedicationAdministration | admin_id, patient_id, request_id, med_code, med_display, given_at |
+| `medication_admin` | MedicationAdministration, plus simulated doses (story 1.5) | admin_id, patient_id, request_id, med_code, med_display, given_at, source, scheduled_at, timeliness |
+| `simulation_setting` | (story 1.5) | as_of, window_hours, seed |
 | `observation` | Observation | obs_id, patient_id, loinc_code, display, value, value_text, unit, effective_at |
 | `vital_threshold` | (config, seeded by ETL) | loinc_code, display, low, high, unit |
 | `etl_run` | (ETL audit) | run_id, started_at, finished_at, rows_loaded, errors |
@@ -87,6 +88,7 @@ Clinical tables are rebuilt on every ETL run. `etl_run` and `vital_threshold` ar
 ### F2. Worklist: Overdue medications
 - Shows patients with an active scheduled medication whose last administration is older than its interval (or who have never received a dose).
 - Columns: patient, medication, frequency, last given, hours overdue. Sorted by most overdue first.
+- **Overdue rule:** a dose is overdue once it is more than 60 minutes past due (a 60-minute grace window).
 - **Done when:** the results match a hand-checked sample of 5 patients.
 
 ### F3. Worklist: No allergy record
@@ -113,16 +115,17 @@ Clinical tables are rebuilt on every ETL run. `etl_run` and `vital_threshold` ar
 ## Backlog
 
 **Epic 1: Data foundation**
-- [ ] 1.1 Generate a Synthea population (about 200 patients) and commit the generation command, not the data
-- [ ] 1.2 `etl/load.py`: parse bundles into the v1 tables, idempotent (safe to rerun)
-- [ ] 1.3 Log each run to `etl_run` with row counts and errors
-- [ ] 1.4 Seed `vital_threshold`
+- [x] 1.1 Generate a Synthea population (about 200 patients) and commit the generation command, not the data
+- [x] 1.2 `etl/load.py`: parse bundles into the v1 tables, idempotent (safe to rerun)
+- [x] 1.3 Log each run to `etl_run` with row counts and errors
+- [x] 1.4 Seed `vital_threshold`
+- [ ] 1.5 Simulated inpatient medication administration record (MAR) for F2 (spec below)
 
 **Epic 2: App shell and SQL console**
-- [ ] 2.1 Streamlit app with sidebar navigation
-- [ ] 2.2 Shared query runner: loads a `.sql` file, runs it, times it, writes to the query log
-- [ ] 2.3 Query log tab
-- [ ] 2.4 Read-only query tab with guardrails
+- [x] 2.1 Streamlit app with sidebar navigation
+- [x] 2.2 Shared query runner: loads a `.sql` file, runs it, times it, writes to the query log
+- [x] 2.3 Query log tab
+- [x] 2.4 Read-only query tab with guardrails
 
 **Epic 3: Census and worklists**
 - [ ] 3.1 Census view and filters (F1)
@@ -146,6 +149,33 @@ Purpose: Claude chat gives me ticket-style drills, and I investigate them with m
 - "Pull live" button against the public HAPI FHIR test server
 - Export a worklist to CSV
 - Patient detail page (timeline of encounters, meds, vitals)
+
+## Story 1.5: Simulated inpatient MAR
+
+**As a** nurse on an inpatient unit, **I want** each active scheduled order to have a realistic dose history, **so that** the overdue medications worklist shows real cases.
+
+**Why:** Synthea links none of its 1,541 administrations to an order (see Open question 1).
+
+**Rules**
+1. **Which orders:** active, scheduled (not PRN, interval parsed) orders for living patients.
+2. **A fixed "now":** `as_of` = 2026-12-21 12:00 UTC, stored in the `simulation_setting` table, so results don't drift with the clock and hand checks stay valid.
+3. **Window:** doses are scheduled every `frequency_hours`, from the later of the order's `authored_on` and 72 hours before `as_of`, up to `as_of`.
+4. **Order scenarios** (fixed random seed, so every reload gives the same result):
+   - About 70% **all given:** every scheduled dose has an administration.
+   - About 20% **overdue:** the last 1 to 3 scheduled doses were never given.
+   - About 10% **never given:** no administrations at all.
+5. **Dose timeliness** (every given dose is kept and flagged in `timeliness`):
+   - About 70% `within_30`: given within 30 minutes of `scheduled_at`.
+   - About 20% `within_60`: given 31 to 60 minutes late.
+   - About 10% `late`: given more than 60 minutes late.
+6. **No data lost:** Synthea's own administrations stay, with `source = 'synthea'`. Simulated rows have `source = 'simulated'`, a `request_id`, and a `scheduled_at`.
+
+**Done when**
+- Every simulated row has `source = 'simulated'`, a `request_id`, a `scheduled_at`, and a `timeliness` flag that matches its minutes late.
+- All 1,541 Synthea administrations are still present, with `source = 'synthea'`.
+- No administration is dated after `as_of`.
+- A reload produces identical rows.
+- The ETL prints how many orders landed in each scenario and how many doses landed in each timeliness band.
 
 ## Open questions
 
