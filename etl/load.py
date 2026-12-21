@@ -22,6 +22,8 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
+import simulate_mar
+
 HERE = Path(__file__).parent
 SCHEMA = HERE / "schema.sql"                         # clinical tables, rebuilt each run
 CONFIG_SCHEMA = HERE / "config_schema.sql"           # etl_run, vital_threshold: kept
@@ -138,7 +140,7 @@ def t_med_admin(r):
     code, display = first_coding(r.get("medicationCodeableConcept"))
     request_id = ref_id((r.get("request") or {}).get("reference"))
     return (r["id"], ref_id(r["subject"]["reference"]), request_id, code,
-            display, r.get("effectiveDateTime"))
+            display, r.get("effectiveDateTime"), "synthea", None, None)
 
 
 def t_observation(r):
@@ -179,7 +181,7 @@ INSERTS = {
     "condition": "INSERT INTO condition VALUES (?,?,?,?,?,?)",
     "allergy": "INSERT INTO allergy VALUES (?,?,?,?,?)",
     "medication_request": "INSERT INTO medication_request VALUES (?,?,?,?,?,?,?,?,?)",
-    "medication_admin": "INSERT INTO medication_admin VALUES (?,?,?,?,?,?)",
+    "medication_admin": "INSERT INTO medication_admin VALUES (?,?,?,?,?,?,?,?,?)",
     "observation": "INSERT INTO observation VALUES (?,?,?,?,?,?,?,?)",
 }
 
@@ -250,7 +252,7 @@ def finish_run(conn, run_id, rows_loaded, errors):
     conn.commit()
 
 
-def load(input_dir, db_path):
+def load(input_dir, db_path, as_of=simulate_mar.DEFAULT_AS_OF):
     files = sorted(Path(input_dir).glob("*.json"))
     if not files:
         sys.exit(f"No .json files found in {input_dir}")
@@ -286,6 +288,10 @@ def load(input_dir, db_path):
                 conn.execute("ROLLBACK TO bundle")
                 conn.execute("RELEASE bundle")
                 errors.append(f"{path.name}: {type(exc).__name__}: {exc}")
+        sim_stats = simulate_mar.simulate(conn, as_of)   # story 1.5
+        counts["medication_admin"] += sum(v for k, v in sim_stats.items()
+                                          if k.startswith("doses:") and "not_yet" not in k)
+        stats.update(sim_stats)
         run_sql_file(conn, SEED_THRESHOLDS)
         conn.commit()
     except BaseException as exc:
@@ -303,9 +309,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--input", required=True, help="folder of Synthea FHIR bundles")
     parser.add_argument("--db", default="data/census.db", help="SQLite file to (re)build")
+    parser.add_argument("--as-of", default=simulate_mar.DEFAULT_AS_OF,
+                        help="the fixed 'now' for the simulated MAR (story 1.5)")
     args = parser.parse_args()
 
-    run_id, counts, stats, errors, n_files = load(args.input, args.db)
+    run_id, counts, stats, errors, n_files = load(args.input, args.db, args.as_of)
 
     print(f"Run {run_id}: loaded {n_files} bundles into {args.db}")
     for table in INSERTS:
@@ -315,6 +323,19 @@ def main():
         print(f"Unparsed medication timings: {sum(unparsed.values())}")
         for k, v in sorted(unparsed.items(), key=lambda kv: -kv[1]):
             print(f"  {v:>5}  {k.split(':', 1)[1]}")
+    if stats["orders:total"]:
+        print(f"Simulated MAR (story 1.5), as of {args.as_of}:")
+        print(f"  {stats['orders:total']} eligible orders")
+        for name in ("all_given", "overdue", "never_given"):
+            print(f"    {name:<12} {stats['orders:' + name]:>4} orders")
+        print(f"  {sum(stats['doses:' + b] for b in ('within_30', 'within_60', 'late'))} doses given")
+        for name in ("within_30", "within_60", "late"):
+            print(f"    {name:<12} {stats['doses:' + name]:>4} doses")
+        if stats["doses:not_yet_given_at_as_of"]:
+            print(f"  {stats['doses:not_yet_given_at_as_of']} due doses not yet given at as_of")
+        if stats["note:overdue_downgraded_one_dose_window"]:
+            print(f"  {stats['note:overdue_downgraded_one_dose_window']} overdue rolls counted as "
+                  "all_given (only one dose was due in the window)")
     for k, v in stats.items():
         if k.startswith("warn:"):
             print(f"Warning: {k[5:]} x{v}")

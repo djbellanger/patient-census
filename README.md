@@ -159,7 +159,7 @@ Purpose: Claude chat gives me ticket-style drills, and I investigate them with m
 **Rules**
 1. **Which orders:** active, scheduled (not PRN, interval parsed) orders for living patients.
 2. **A fixed "now":** `as_of` = 2026-12-21 12:00 UTC, stored in the `simulation_setting` table, so results don't drift with the clock and hand checks stay valid.
-3. **Window:** doses are scheduled every `frequency_hours`, from the later of the order's `authored_on` and 72 hours before `as_of`, up to `as_of`.
+3. **Window:** an order is due every `frequency_hours`, counted from its own `authored_on`. Only due times in the 72 hours before `as_of` (up to `as_of`) are simulated.
 4. **Order scenarios** (fixed random seed, so every reload gives the same result):
    - About 70% **all given:** every scheduled dose has an administration.
    - About 20% **overdue:** the last 1 to 3 scheduled doses were never given.

@@ -3,6 +3,7 @@
 -- these tables are flat rows, which is what makes SQL worklists possible.
 -- The ETL drops and rebuilds these tables on every run (a full refresh).
 
+DROP TABLE IF EXISTS simulation_setting;
 DROP TABLE IF EXISTS observation;
 DROP TABLE IF EXISTS medication_admin;
 DROP TABLE IF EXISTS medication_request;
@@ -64,7 +65,10 @@ CREATE TABLE medication_admin (
     request_id   TEXT,               -- link to the order; NULL when the source gives none
     med_code     TEXT,
     med_display  TEXT,
-    given_at     TEXT
+    given_at     TEXT,
+    source       TEXT NOT NULL,      -- 'synthea' (from FHIR) or 'simulated' (story 1.5)
+    scheduled_at TEXT,               -- when the dose was due; simulated rows only
+    timeliness   TEXT                -- within_30, within_60, late; simulated rows only
 );
 
 CREATE TABLE observation (
@@ -78,6 +82,14 @@ CREATE TABLE observation (
     effective_at TEXT
 );
 
+-- Story 1.5: settings of the simulated MAR. One row, rebuilt every run.
+CREATE TABLE simulation_setting (
+    as_of        TEXT NOT NULL,      -- the fixed "now" the simulation and F2 use
+    window_hours INTEGER NOT NULL,   -- how far back before as_of doses are simulated
+    seed         INTEGER NOT NULL    -- random seed: same seed, same doses
+);
+
+CREATE INDEX idx_medadmin_request    ON medication_admin(request_id, given_at);
 CREATE INDEX idx_encounter_patient   ON encounter(patient_id);
 CREATE INDEX idx_condition_patient   ON condition(patient_id);
 CREATE INDEX idx_allergy_patient     ON allergy(patient_id);
