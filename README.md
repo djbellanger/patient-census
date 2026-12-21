@@ -168,6 +168,11 @@ Purpose: Claude chat gives me ticket-style drills, and I investigate them with m
 - [ ] 7.3 `docs/PRACTICE.md`: how a practice shift works
   - **Done when:** it walks a shift from clock-in to clock-out: reset, get a ticket, investigate in the console, write up the finding, check the answer, reset.
 
+**Epic 8: SQL library**
+- [ ] 8.1 Save, find, and reuse my own SQL from the console
+  - Saved queries are `.sql` files in `sql/library/`, not rows in the database, so resets and reloads never erase them and git keeps their history.
+  - **Done when:** after running a query in the Query tab I can save it with a name and a one-line description; saving refuses a blank name or description, refuses anything the Query tab would refuse (read-only rules), and won't overwrite an existing entry unless I say so; a Library tab lists every entry with its description and SQL, searchable by name, description, or SQL text; one click loads an entry into the Query tab to run or adapt; I can delete an entry; each file has a readable header (name, description, date saved) so it also makes sense outside the app; and a hand-written `.sql` file dropped into the folder shows up too.
+
 **Later (v2 ideas)**
 - "Pull live" button against the public HAPI FHIR test server
 - Export a worklist to CSV
