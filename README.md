@@ -207,18 +207,26 @@ Purpose: Claude chat gives me ticket-style drills, and I investigate them with m
 
 ## Running it
 
+**Prerequisites:** Python 3.10+, Java 17+ (for Synthea), and Git. On Windows, use **Git Bash** (it comes with Git for Windows), not PowerShell.
+
 ```bash
-# 1. Generate data (needs Java 17+; downloads Synthea on first run)
-scripts/generate_data.sh
+git clone https://github.com/djbellanger/patient-census.git
+cd patient-census
+scripts/setup.sh          # checks prerequisites, builds .venv, generates and loads data, runs tests
+```
 
-# 2. Load it (safe to rerun: each run rebuilds the database)
-python etl/load.py --input synthea/output/fhir --db data/census.db
+Then start the app. The setup script prints the exact command; it is one of these:
 
-# 3. Launch (from the repo root)
-pip install -r requirements.txt
-streamlit run app/main.py
+```bash
+.venv/Scripts/python.exe -m streamlit run app/main.py   # Windows (Git Bash)
+.venv/bin/python -m streamlit run app/main.py           # Linux or macOS
+```
 
-# Optional: run the tests
-pip install pytest
-python -m pytest
+Useful afterward (use the same Python path as above):
+
+```bash
+python etl/load.py --input synthea/output/fhir --db data/census.db   # reload the data (safe to rerun)
+python scripts/inject_scenario.py --list                             # analyst drills, see docs/SCENARIOS.md
+python scripts/reset_db.py                                           # restore clean data
+python -m pytest -q                                                  # run the tests
 ```

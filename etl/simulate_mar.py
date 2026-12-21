@@ -128,7 +128,7 @@ def simulate(conn, as_of=DEFAULT_AS_OF, window_hours=WINDOW_HOURS, seed=SEED):
     conn.execute("INSERT INTO simulation_setting VALUES (?, ?, ?)",
                  (iso(as_of_dt), window_hours, seed))
 
-    cur = conn.execute(ELIGIBLE_ORDERS.read_text())
+    cur = conn.execute(ELIGIBLE_ORDERS.read_text(encoding="utf-8"))
     columns = [d[0] for d in cur.description]
     orders = [dict(zip(columns, row)) for row in cur.fetchall()]
 

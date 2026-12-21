@@ -1,0 +1,4 @@
+# Shell scripts must keep Unix line endings, even on Windows (Git for
+# Windows would otherwise convert them, and bash would fail on the \r).
+* text=auto
+*.sh text eol=lf

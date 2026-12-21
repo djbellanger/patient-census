@@ -1,6 +1,7 @@
 """Tests for the analyst drills (Epic 5)."""
 
 import sqlite3
+from contextlib import closing
 import subprocess
 import sys
 from pathlib import Path
@@ -17,8 +18,9 @@ import snapshot  # noqa: E402
 def test_reset_restores_the_clean_copy_exactly(tmp_path):
     db = drill_db.build(tmp_path)
     clean = snapshot.fingerprint(snapshot.clean_path(db))
-    with sqlite3.connect(db) as conn:
+    with closing(sqlite3.connect(db)) as conn:
         conn.execute("DELETE FROM patient WHERE patient_id = 'p1'")
+        conn.commit()
     assert snapshot.fingerprint(db) != clean
     clean_fp, before, after, _ = reset_db.reset(db)
     assert before != clean_fp and after == clean_fp == clean
@@ -48,7 +50,7 @@ def test_each_scenario_changes_data_logs_quietly_and_resets(tmp_path, name):
     drill_id = drills.inject(db, name)
 
     assert snapshot.fingerprint(db) != clean            # it changed something
-    with sqlite3.connect(db) as conn:
+    with closing(sqlite3.connect(db)) as conn:
         log = conn.execute("SELECT * FROM drill_log").fetchall()
     assert [row[0] for row in log] == [drill_id]        # drill is logged as active
     logged_text = " ".join(str(v) for row in log for v in row)

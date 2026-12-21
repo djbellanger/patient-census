@@ -79,7 +79,9 @@ def connect_read_only(db_path):
         raise FileNotFoundError(
             f"No database at {db_path}. Run the ETL first: "
             "python etl/load.py --input synthea/output/fhir --db data/census.db")
-    conn = sqlite3.connect(f"file:{Path(db_path).as_posix()}?mode=ro", uri=True,
+    # as_uri() builds a correct file: address on Windows (file:///C:/...) and
+    # Linux, and escapes spaces and accented letters in folder names.
+    conn = sqlite3.connect(Path(db_path).resolve().as_uri() + "?mode=ro", uri=True,
                            factory=ReadOnlyConnection)
 
     def authorizer(action, arg1, arg2, db_name, trigger):

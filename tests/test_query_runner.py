@@ -7,6 +7,7 @@ Run from the repo root:  python -m pytest
 """
 
 import sqlite3
+from contextlib import closing
 import sys
 from pathlib import Path
 
@@ -38,7 +39,7 @@ def sql_dir(tmp_path, monkeypatch):
 
 
 def patient_count(path):
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn:
         return conn.execute("SELECT count(*) FROM patient").fetchone()[0]
 
 
@@ -154,3 +155,13 @@ def test_missing_parameter_is_logged_as_a_failure(db, sql_dir):
 def test_missing_database_explains_how_to_build_it(tmp_path):
     with pytest.raises(FileNotFoundError, match="Run the ETL first"):
         qr.run_console(tmp_path / "missing.db", "SELECT 1", qr.QueryLog())
+
+
+def test_database_in_a_folder_with_spaces_and_accents(tmp_path, db):
+    # Windows user folders can look like "C:/Users/Jose Garcia/..."; the
+    # read-only address must still find the file.
+    folder = tmp_path / "My Folder Jos\u00e9"
+    folder.mkdir()
+    target = folder / "census db.db"
+    target.write_bytes(db.read_bytes())
+    assert len(qr.run_console(target, "SELECT * FROM patient LIMIT 3", qr.QueryLog()).rows) == 3

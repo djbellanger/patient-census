@@ -35,14 +35,17 @@ rm -rf "$SYNTHEA_DIR/output"
 # with accented names (e.g. "Victor" with an accent) and silently drops them.
 export LC_ALL=C.UTF-8 LANG=C.UTF-8
 
+# Java gets relative paths only: on Windows, Git Bash paths like /c/Users/...
+# mean nothing to Java, but paths relative to the current folder work everywhere.
 cd "$SYNTHEA_DIR"
-java -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -jar "$JAR" \
+java -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -jar synthea-with-dependencies.jar \
   -p "$POPULATION" \
   -s "$SEED" \
   -cs "$CLINICIAN_SEED" \
   -r "$REFERENCE_DATE" \
   --exporter.fhir.export true \
-  --exporter.baseDirectory "$SYNTHEA_DIR/output" \
+  --exporter.baseDirectory ./output \
   "$STATE"
 
-echo "FHIR bundles written to: $SYNTHEA_DIR/output/fhir"
+COUNT=$(ls output/fhir/*.json 2>/dev/null | wc -l)
+echo "FHIR bundles written to synthea/output/fhir: $COUNT files"

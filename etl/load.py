@@ -243,7 +243,7 @@ def run_sql_file(conn, path):
     all-or-nothing guarantee, so statements are run one at a time.)
     """
     statement = ""
-    for line in path.read_text().splitlines(keepends=True):
+    for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
         statement += line
         if sqlite3.complete_statement(statement):
             conn.execute(statement)
