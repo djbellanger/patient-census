@@ -172,6 +172,11 @@ Purpose: Claude chat gives me ticket-style drills, and I investigate them with m
 - [ ] 8.1 Save, find, and reuse my own SQL from the console
   - Saved queries are `.sql` files in `sql/library/`, not rows in the database, so resets and reloads never erase them and git keeps their history.
   - **Done when:** after running a query in the Query tab I can save it with a name and a one-line description; saving refuses a blank name or description, refuses anything the Query tab would refuse (read-only rules), and won't overwrite an existing entry unless I say so; a Library tab lists every entry with its description and SQL, searchable by name, description, or SQL text; one click loads an entry into the Query tab to run or adapt; I can delete an entry; each file has a readable header (name, description, date saved) so it also makes sense outside the app; and a hand-written `.sql` file dropped into the folder shows up too.
+- [ ] 8.2 Library standards: a fuller header and an index
+  - Every library file opens with a 7-line header: `Title`, `Ask` (the request in the requester's words), `Pattern` (the SQL patterns used), `Gotchas` (bugs hit or traps, and the fix), `Dialect` (what changes in Oracle and SQL Server), `Author`, `Date`. This replaces 8.1's name / description / saved header.
+  - Only synthetic data and this project's table names. No real patient data, real hospital queries, or employer table names.
+  - `sql/LIBRARY.md` is the table of contents: every script's title, one-line purpose (its Ask), and patterns, plus a section per pattern listing the scripts that use it.
+  - **Done when:** the save form asks for Title, Ask, and Pattern (required) and Gotchas and Dialect (optional; a blank Dialect is marked for review), fills Author and Date, and writes the 7-line header; headers can run over several comment lines; the Library tab shows every header field and search covers all of them; `sql/LIBRARY.md` is rebuilt on every save and delete, and a script rebuilds it after hand edits; a test fails if `sql/LIBRARY.md` is out of step with the files; the library is seeded with practice tickets #1001 (anti-join, two versions) and #1002 (GROUP BY / HAVING), with the gotchas hit on #1002.
 
 **Later (v2 ideas)**
 - "Pull live" button against the public HAPI FHIR test server
