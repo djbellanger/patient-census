@@ -1,15 +1,32 @@
-"""F2 to F4 worklists. Placeholders until stories 3.2 to 3.4."""
+"""Story 3.2: F2 worklists. Each query is a file in sql/."""
 
 import streamlit as st
 
+from state import settings, show_query
+
+GRACE_MINUTES = 60   # README F2: overdue once more than 60 minutes past due
+
+
+def overdue_params():
+    s = settings()
+    return {"as_of": s["as_of"], "grace_minutes": GRACE_MINUTES,
+            "window_hours": s["window_hours"]}
+
+
+# name: (sql file, one-line description, function returning the parameters)
 WORKLISTS = {
-    "Overdue medications": "Story 3.2 (F2): active scheduled meds past their interval.",
-    "No allergy record": "Story 3.3 (F3): patients with no AllergyIntolerance entry at all.",
-    "Abnormal recent vitals": "Story 3.4 (F4): latest vitals flagged against vital_threshold.",
+    "Overdue medications": (
+        "worklist_overdue_meds",
+        "Active scheduled medications more than 60 minutes past due, most overdue first.",
+        overdue_params),
 }
 
 
 def render():
     st.title("Worklists")
     choice = st.radio("Worklist", list(WORKLISTS), horizontal=True)
-    st.info(f"Coming in {WORKLISTS[choice]}")
+    sql_name, description, params = WORKLISTS[choice]
+    st.caption(description)
+    if choice == "Overdue medications":
+        st.caption(f"As of {settings()['as_of']} (the fixed \"now\" of the simulated MAR).")
+    show_query(sql_name, params())

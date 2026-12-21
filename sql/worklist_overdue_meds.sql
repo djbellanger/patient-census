@@ -1,0 +1,37 @@
+-- F2: Worklist, overdue medications (story 3.2)
+-- Author: product owner. Status: NOT WRITTEN YET (stub).
+--
+-- REQUIREMENT
+--   One row per active scheduled order whose next dose is overdue at
+--   :as_of.
+--   * Active scheduled order: medication_request.status = 'active',
+--     as_needed = 0, frequency_hours IS NOT NULL, for a living patient.
+--   * Doses given: medication_admin rows with the same request_id.
+--   * Next due: the latest given_at plus frequency_hours.
+--   * Never given: the order is due from the later of its authored_on and
+--     the start of the window (:as_of minus :window_hours).
+--   * Overdue: :as_of is more than :grace_minutes past the next due time
+--     (README F2: a 60-minute grace window).
+--
+-- PARAMETERS (the Worklists page passes these in)
+--   :as_of          the fixed "now" (ISO timestamp)
+--   :grace_minutes  60
+--   :window_hours   72 (the simulated MAR window, story 1.5)
+--
+-- EXPECTED COLUMNS, in this order
+--   patient_id       medication_request.patient_id
+--   patient          patient.name
+--   medication       medication_request.med_display
+--   frequency_hours  medication_request.frequency_hours
+--   last_given       latest given_at for the order; blank if never given
+--   hours_overdue    hours between the next due time and :as_of,
+--                    rounded to 1 decimal place
+--
+-- SORT
+--   hours_overdue, most overdue first.
+--
+-- TABLES
+--   medication_request, medication_admin, patient (columns in etl/schema.sql).
+--
+-- DONE WHEN (README F2)
+--   The results match a hand-checked sample of 5 patients.
