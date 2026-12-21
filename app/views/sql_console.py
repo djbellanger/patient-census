@@ -1,10 +1,12 @@
-"""F5 SQL console. Story 2.3 (query log tab) and story 2.4 (query tab)."""
+"""F5 SQL console. Story 2.3 (query log tab), story 2.4 (query tab), and
+story 8.1 (library tab)."""
 
 import sqlite3
 
 import pandas as pd
 import streamlit as st
 
+import library
 import query_runner
 from state import DB_PATH, query_log
 
@@ -13,11 +15,30 @@ EXAMPLE = "SELECT name, birth_date, sex\nFROM patient\nWHERE deceased = 0\nLIMIT
 
 def render():
     st.title("SQL console")
-    log_tab, query_tab = st.tabs(["Query log", "Query"])
+    apply_pending_load()
+    log_tab, query_tab, library_tab = st.tabs(["Query log", "Query", "Library"])
     with query_tab:   # run the query tab first so a new query shows in the log right away
         render_query_tab()
+    with library_tab:
+        render_library_tab()
     with log_tab:
         render_log_tab()
+
+
+def apply_pending_load():
+    """Story 8.1: put a library entry into the Query tab's text box.
+
+    Streamlit won't let a widget's value change after the widget is drawn,
+    so "Load" stores the query and reruns; this runs before the box exists.
+    """
+    st.session_state.setdefault("console_sql", EXAMPLE)
+    pending = st.session_state.pop("pending_load", None)
+    if pending:
+        name, sql = pending
+        st.session_state.console_sql = sql
+        st.session_state.console_result = None
+        st.session_state.console_error = None
+        st.toast(f'Loaded "{name}". Open the Query tab to run it.')
 
 
 def render_log_tab():
@@ -47,8 +68,7 @@ def render_query_tab():
     """Story 2.4: read-only ad hoc SQL with a 1,000-row cap."""
     st.caption(f"Read-only. SELECT or WITH only, one statement, first "
                f"{query_runner.ROW_CAP:,} rows shown.")
-    sql = st.text_area("SQL", value=st.session_state.get("console_sql", EXAMPLE),
-                       height=180, key="console_sql")
+    sql = st.text_area("SQL", height=180, key="console_sql")
     if st.button("Run", type="primary"):
         st.session_state.console_result = None
         st.session_state.console_error = None
@@ -71,3 +91,56 @@ def render_query_tab():
         st.caption(note)
         st.dataframe(pd.DataFrame(result.rows, columns=result.columns),
                      use_container_width=True, hide_index=True)
+        render_save_form(result.sql)
+
+
+def render_save_form(sql):
+    """Story 8.1: save the query that just ran (not later edits to the box)."""
+    with st.expander("Save to library"):
+        with st.form("save_to_library", clear_on_submit=False):
+            name = st.text_input("Name", placeholder="e.g. Patients with no encounters")
+            description = st.text_input("What it does (one line)",
+                                        placeholder="e.g. Living patients who have never had a visit")
+            replace = st.checkbox("Replace an entry with the same name")
+            if st.form_submit_button("Save"):
+                try:
+                    entry = library.save(name, description, sql, replace=replace)
+                    st.success(f'Saved "{entry.name}" to sql/library/{entry.slug}.sql')
+                except library.LibraryError as exc:
+                    st.warning(str(exc))
+
+
+def render_library_tab():
+    """Story 8.1: browse, search, load, and delete saved queries."""
+    all_entries = library.entries()
+    if not all_entries:
+        st.caption("Your library is empty. Run a query in the Query tab, then use "
+                   "\"Save to library\" under the results. Saved queries are files in "
+                   "sql/library/, so resets and reloads never erase them.")
+        return
+    search = st.text_input("Search name, description, or SQL", key="library_search")
+    found = [e for e in all_entries if e.matches(search)]
+    st.caption(f"{len(found)} of {len(all_entries)} saved queries  ·  files in sql/library/")
+
+    confirm = st.session_state.get("confirm_delete")
+    for entry in found:
+        with st.expander(f"{entry.name}  ·  {entry.description or 'no description'}"):
+            st.code(entry.sql, language="sql")
+            st.caption(f"sql/library/{entry.slug}.sql" + (f"  ·  saved {entry.saved}" if entry.saved else ""))
+            load, remove, _ = st.columns([2, 1, 3])
+            if load.button("Load into Query tab", key=f"load_{entry.slug}", type="primary"):
+                st.session_state.pending_load = (entry.name, entry.sql)
+                st.rerun()
+            if confirm == entry.slug:
+                st.warning(f'Delete "{entry.name}"? This removes the file.')
+                yes, no, _ = st.columns([2, 1, 3])
+                if yes.button("Yes, delete", key=f"yes_{entry.slug}"):
+                    library.delete(entry.slug)
+                    st.session_state.confirm_delete = None
+                    st.rerun()
+                if no.button("Cancel", key=f"no_{entry.slug}"):
+                    st.session_state.confirm_delete = None
+                    st.rerun()
+            elif remove.button("Delete", key=f"del_{entry.slug}"):
+                st.session_state.confirm_delete = entry.slug
+                st.rerun()

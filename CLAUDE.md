@@ -13,6 +13,7 @@ Working agreement for Claude Code in this repository. The README is the source o
 - Never write or rewrite those queries unless the product owner asks you to in so many words. Change a stub's header comment only when asked.
 - When handed a query: run it, review it against the stub's header (requirement, columns in order, sort, parameters), explain each mistake and why it's wrong, and suggest a fix in words or as a small hint. Don't hand back a rewritten query unless asked.
 - Plumbing queries (for example `sql/app_settings.sql`, `etl/*.sql`) are Claude's.
+- `sql/library/` is the product owner's personal SQL library (story 8.1). Don't add, edit, or delete entries unless asked. When reviewing their SQL, you may suggest that a query is worth saving there.
 
 ## Drills (Epic 5)
 
@@ -50,7 +51,7 @@ python -m pytest -q                                                # tests
 
 - `etl/`: FHIR to SQLite load (`load.py`), schema, simulated MAR (story 1.5), clean copy for resets.
 - `app/`: Streamlit pages (`views/`), the query runner (`query_runner.py`), page state (`state.py`).
-- `sql/`: one file per query the app runs.
+- `sql/`: one file per query the app runs; `sql/library/` holds the product owner's saved queries.
 - `scripts/`: data generation, setup, drills.
 - `docs/`: `SCENARIOS.md` (drills), `PRACTICE.md` (how a practice shift works).
 - `tests/`: pytest; tests build their own small databases and never touch `data/census.db`.
