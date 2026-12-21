@@ -150,10 +150,12 @@ Purpose: Claude chat gives me ticket-style drills, and I investigate them with m
 - [ ] 6.1 Dark mode: a light and a dark theme, switchable in the app
   - Built with Streamlit's own theming (`.streamlit/config.toml`), no custom CSS.
   - **Done when:** both themes are defined; the app follows the computer's light or dark setting by default; a user can switch between System, Light, and Dark in the app menu (top right); the sidebar says where the switch is; and the "demonstration only" notice is readable in both themes (checked with screenshots).
-- *Proposed, not yet accepted:*
-  - 6.2 Worklist counts at a glance: a summary row on the Census page with the living patient count and each worklist's row count, taken from the existing worklist queries (no new SQL).
-  - 6.3 Color-coded flags: overdue hours and HIGH or LOW vitals shown in color bands, always alongside the text, so the meaning never depends on color alone.
-  - 6.4 Plain-language column headers: show "Hours overdue" instead of `hours_overdue`, done in the page code so the SQL column names stay as specified.
+- [ ] 6.2 Worklist counts at a glance: a summary row on the Census page with the census count and each worklist's row count.
+  - **Done when:** the counts come from the existing census and worklist queries (no new SQL); a stub shows "not written" instead of a number; and each count matches the row count on its own page.
+- [ ] 6.3 Color-coded flags: overdue hours and HIGH or LOW vitals shown in color bands, always alongside the text.
+  - **Done when:** overdue rows are banded (more than 4 hours overdue stands out from 1 to 4 hours); HIGH and LOW flags are colored differently; the meaning is always in the text too; the colors are readable in both themes; and a legend explains the bands.
+- [ ] 6.4 Plain-language column headers: "Hours overdue" instead of `hours_overdue`.
+  - **Done when:** every table shows readable headers; the SQL column names stay exactly as the stubs specify; and the change lives in the page code only.
 
 **Later (v2 ideas)**
 - "Pull live" button against the public HAPI FHIR test server
