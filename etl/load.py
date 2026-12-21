@@ -24,7 +24,8 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 SCHEMA = HERE / "schema.sql"                         # clinical tables, rebuilt each run
-CONFIG_SCHEMA = HERE / "config_schema.sql"           # etl_run: kept across runs
+CONFIG_SCHEMA = HERE / "config_schema.sql"           # etl_run, vital_threshold: kept
+SEED_THRESHOLDS = HERE / "seed_vital_threshold.sql"  # default thresholds
 
 # Hours per FHIR Timing.repeat.periodUnit. Month and year are left out on
 # purpose: they are not fixed lengths, so they are reported as unparsed.
@@ -285,6 +286,7 @@ def load(input_dir, db_path):
                 conn.execute("ROLLBACK TO bundle")
                 conn.execute("RELEASE bundle")
                 errors.append(f"{path.name}: {type(exc).__name__}: {exc}")
+        run_sql_file(conn, SEED_THRESHOLDS)
         conn.commit()
     except BaseException as exc:
         conn.rollback()
