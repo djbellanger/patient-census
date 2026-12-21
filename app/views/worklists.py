@@ -1,4 +1,4 @@
-"""Stories 3.2 and 3.3: F2 and F3 worklists. Each query is a file in sql/."""
+"""Stories 3.2 to 3.4: F2 to F4 worklists. Each query is a file in sql/."""
 
 import streamlit as st
 
@@ -28,6 +28,10 @@ WORKLISTS = {
         "Living patients with no allergy entry at all. On the chart, this can't be "
         "told apart from \"never asked.\"",
         as_of_params),
+    "Abnormal recent vitals": (
+        "worklist_abnormal_vitals",
+        "Each patient's latest vitals outside the ranges in vital_threshold.",
+        lambda: None),
 }
 
 

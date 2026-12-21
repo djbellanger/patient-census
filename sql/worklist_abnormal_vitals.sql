@@ -1,0 +1,36 @@
+-- F4: Worklist, abnormal recent vitals (story 3.4)
+-- Author: product owner. Status: NOT WRITTEN YET (stub).
+--
+-- REQUIREMENT
+--   For each living patient and each vital listed in vital_threshold,
+--   find the patient's most recent observation with that loinc_code.
+--   Keep it only if it is out of range:
+--   * value < low, or value > high
+--   * a NULL low or high means no limit on that side
+--     (SpO2 has no high limit).
+--   Thresholds must come from the vital_threshold table, never typed
+--   into this query, so changing a threshold changes the worklist.
+--
+-- PARAMETERS
+--   none
+--
+-- EXPECTED COLUMNS, in this order
+--   patient_id    patient.patient_id
+--   name          patient.name
+--   vital         vital_threshold.display
+--   value         observation.value
+--   unit          observation.unit
+--   measured_at   observation.effective_at
+--   low           vital_threshold.low
+--   high          vital_threshold.high
+--   flag          'LOW' or 'HIGH'
+--
+-- SORT
+--   name A to Z, then vital A to Z.
+--
+-- TABLES
+--   patient, observation, vital_threshold (columns in etl/schema.sql).
+--
+-- DONE WHEN (README F4)
+--   The thresholds live in the database, not in code, and changing one
+--   changes the worklist.
