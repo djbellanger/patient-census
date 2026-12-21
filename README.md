@@ -52,15 +52,17 @@ Synthea FHIR bundles (JSON)
 
 | Table | From FHIR resource | Key columns |
 |---|---|---|
-| `patient` | Patient | patient_id, name, birth_date, sex, deceased |
-| `encounter` | Encounter | encounter_id, patient_id, class, start, end |
+| `patient` | Patient | patient_id, name, birth_date, sex, deceased, deceased_at |
+| `encounter` | Encounter | encounter_id, patient_id, class, type_display, start_at, end_at |
 | `condition` | Condition | condition_id, patient_id, code, display, onset, status |
 | `allergy` | AllergyIntolerance | allergy_id, patient_id, code, display, criticality |
-| `medication_request` | MedicationRequest | request_id, patient_id, med_code, med_display, status, authored_on, frequency_hours |
-| `medication_admin` | MedicationAdministration | admin_id, patient_id, request_id, med_code, given_at |
-| `observation` | Observation | obs_id, patient_id, loinc_code, display, value, unit, effective_at |
-| `vital_threshold` | (config, seeded by ETL) | loinc_code, display, low, high |
+| `medication_request` | MedicationRequest | request_id, patient_id, med_code, med_display, status, authored_on, as_needed, dosage_text, frequency_hours |
+| `medication_admin` | MedicationAdministration | admin_id, patient_id, request_id, med_code, med_display, given_at |
+| `observation` | Observation | obs_id, patient_id, loinc_code, display, value, value_text, unit, effective_at |
+| `vital_threshold` | (config, seeded by ETL) | loinc_code, display, low, high, unit |
 | `etl_run` | (ETL audit) | run_id, started_at, finished_at, rows_loaded, errors |
+
+Clinical tables are rebuilt on every ETL run. `etl_run` and `vital_threshold` are kept across runs, so the run history and any edited thresholds survive a reload.
 
 ## v1 features
 
@@ -127,7 +129,7 @@ Synthea FHIR bundles (JSON)
 
 ## Open questions
 
-1. **Medication administrations:** Synthea doesn't always generate MedicationAdministration records for scheduled meds. If the data is too thin for F2, the ETL will generate simulated administration events from each MedicationRequest's schedule, clearly flagged in a `source` column as `simulated`. Decide after looking at the data in 1.2.
+1. **Medication administrations: decided Dec 21, 2026.** The data is too thin for F2. None of Synthea's 1,541 MedicationAdministration records link to an order, and none of the 117 active scheduled orders for living patients has a matching dose. Decision: the ETL will generate simulated administration events from each active scheduled order, flagged `source = 'simulated'`, framed as an inpatient medication administration record (MAR). The rules for the simulation are to be written as their own story before it is built.
 2. **Frequency parsing:** MedicationRequest timing comes in several shapes. v1 supports "every N hours" and "N times per day," and logs anything else as unparsed.
 
 ## Running it
