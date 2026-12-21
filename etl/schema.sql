@@ -3,6 +3,7 @@
 -- these tables are flat rows, which is what makes SQL worklists possible.
 -- The ETL drops and rebuilds these tables on every run (a full refresh).
 
+DROP TABLE IF EXISTS drill_log;
 DROP TABLE IF EXISTS simulation_setting;
 DROP TABLE IF EXISTS observation;
 DROP TABLE IF EXISTS medication_admin;
@@ -80,6 +81,14 @@ CREATE TABLE observation (
     value_text   TEXT,               -- coded or text result, if not numeric
     unit         TEXT,
     effective_at TEXT
+);
+
+-- Story 5.1: drills write here. Empty after every load and every reset,
+-- so "SELECT * FROM drill_log" returns no rows when no drill is active.
+CREATE TABLE drill_log (
+    drill_id     TEXT PRIMARY KEY,
+    applied_at   TEXT NOT NULL,
+    note         TEXT
 );
 
 -- Story 1.5: settings of the simulated MAR. One row, rebuilt every run.

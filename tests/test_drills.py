@@ -94,3 +94,13 @@ def test_scenarios_doc_matches_the_script():
     doc = (ROOT / "docs" / "SCENARIOS.md").read_text(encoding="utf-8")
     for name, (_, symptom) in drills.SCENARIOS.items():
         assert f"| `{name}` | {symptom} |" in doc
+
+
+def test_drill_log_exists_and_is_empty_after_load_and_reset(tmp_path):
+    db = drill_db.build(tmp_path)
+    with closing(sqlite3.connect(db)) as conn:
+        assert conn.execute("SELECT count(*) FROM drill_log").fetchone()[0] == 0
+    drills.inject(db, "changed_threshold")
+    reset_db.reset(db)
+    with closing(sqlite3.connect(db)) as conn:
+        assert conn.execute("SELECT count(*) FROM drill_log").fetchone()[0] == 0
