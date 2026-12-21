@@ -1,0 +1,26 @@
+-- F3: Worklist, no allergy record (story 3.3)
+-- Author: product owner. Status: NOT WRITTEN YET (stub).
+--
+-- REQUIREMENT
+--   Living patients (patient.deceased = 0) with no row at all in the
+--   allergy table. On the chart, "no allergies recorded" can't be told
+--   apart from "never asked," so these patients need follow-up.
+--
+-- PARAMETERS (the Worklists page passes these in)
+--   :as_of   the fixed "now" (ISO timestamp). Compute age as of this date.
+--
+-- EXPECTED COLUMNS, in this order
+--   patient_id   patient.patient_id
+--   name         patient.name
+--   age          whole years at :as_of
+--   sex          patient.sex
+--
+-- SORT
+--   name, A to Z.
+--
+-- TABLES
+--   patient, allergy (columns in etl/schema.sql).
+--
+-- DONE WHEN (README F3)
+--   The row count equals living patients minus living patients with an
+--   allergy row, checked with your own queries in the SQL console.

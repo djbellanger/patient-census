@@ -1,4 +1,4 @@
-"""Story 3.2: F2 worklists. Each query is a file in sql/."""
+"""Stories 3.2 and 3.3: F2 and F3 worklists. Each query is a file in sql/."""
 
 import streamlit as st
 
@@ -13,12 +13,21 @@ def overdue_params():
             "window_hours": s["window_hours"]}
 
 
+def as_of_params():
+    return {"as_of": settings()["as_of"]}
+
+
 # name: (sql file, one-line description, function returning the parameters)
 WORKLISTS = {
     "Overdue medications": (
         "worklist_overdue_meds",
         "Active scheduled medications more than 60 minutes past due, most overdue first.",
         overdue_params),
+    "No allergy record": (
+        "worklist_no_allergy",
+        "Living patients with no allergy entry at all. On the chart, this can't be "
+        "told apart from \"never asked.\"",
+        as_of_params),
 }
 
 
