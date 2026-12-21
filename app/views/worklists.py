@@ -30,8 +30,8 @@ WORKLISTS = {
         as_of_params),
     "Abnormal recent vitals": (
         "worklist_abnormal_vitals",
-        "Each patient's latest vitals outside the ranges in vital_threshold.",
-        lambda: None),
+        "Each adult patient's latest vitals outside the ranges in vital_threshold.",
+        as_of_params),
 }
 
 

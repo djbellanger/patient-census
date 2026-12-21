@@ -2,7 +2,8 @@
 -- Author: product owner. Status: NOT WRITTEN YET (stub).
 --
 -- REQUIREMENT
---   For each living patient and each vital listed in vital_threshold,
+--   For each living adult patient (18 or older at :as_of) and each vital
+--   listed in vital_threshold,
 --   find the patient's most recent observation with that loinc_code.
 --   Keep it only if it is out of range:
 --   * value < low, or value > high
@@ -10,9 +11,10 @@
 --     (SpO2 has no high limit).
 --   Thresholds must come from the vital_threshold table, never typed
 --   into this query, so changing a threshold changes the worklist.
+--   Children are left out because the thresholds are adult ranges.
 --
--- PARAMETERS
---   none
+-- PARAMETERS (the Worklists page passes these in)
+--   :as_of   the fixed "now" (ISO timestamp). Compute age as of this date.
 --
 -- EXPECTED COLUMNS, in this order
 --   patient_id    patient.patient_id

@@ -98,6 +98,7 @@ Clinical tables are rebuilt on every ETL run. `etl_run` and `vital_threshold` ar
 ### F4. Worklist: Abnormal recent vitals
 - Shows each patient's latest heart rate, systolic BP, temperature, SpO2, and respiratory rate, flagged against `vital_threshold`.
 - LOINC codes: 8867-4 heart rate, 8480-6 systolic BP, 8310-5 body temp, 59408-5 SpO2, 9279-1 respiratory rate.
+- Adults only (18 and over). The thresholds are adult ranges, and children's normal heart and breathing rates are higher, so including them would flood the list.
 - **Done when:** the thresholds live in the database, not in code, and changing one changes the worklist.
 
 ### F5. SQL console
