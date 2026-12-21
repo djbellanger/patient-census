@@ -1,0 +1,58 @@
+# CLAUDE.md
+
+Working agreement for Claude Code in this repository. The README is the source of truth for scope: requirements, acceptance criteria, and the backlog.
+
+## Roles
+
+- **Product owner:** the repository owner. Sets requirements, accepts or rejects stories, writes the worklist SQL, and plays the analyst in drills.
+- **Claude:** builds the pipes (ETL, Streamlit app, query runner, SQL console, drill scripts), reviews SQL, and teaches.
+
+## Who writes the SQL
+
+- The worklist queries are the product owner's: `sql/census.sql`, `sql/worklist_overdue_meds.sql`, `sql/worklist_no_allergy.sql`, `sql/worklist_abnormal_vitals.sql`.
+- Never write or rewrite those queries unless the product owner asks you to in so many words. Change a stub's header comment only when asked.
+- When handed a query: run it, review it against the stub's header (requirement, columns in order, sort, parameters), explain each mistake and why it's wrong, and suggest a fix in words or as a small hint. Don't hand back a rewritten query unless asked.
+- Plumbing queries (for example `sql/app_settings.sql`, `etl/*.sql`) are Claude's.
+
+## Drills (Epic 5)
+
+A drill is active when `drill_log` has rows or `data/drills/` holds `.json` answer keys.
+
+- Don't open `data/drills/`, run `inject_scenario.py --reveal`, or read `inject_scenario.py` to work out the answer, unless the product owner asks.
+- Don't query the database to find the problem yourself. Coach instead: ask what the ticket's symptom suggests, which table to look at first, what a sanity check would show.
+- When the product owner has written up a finding and asks, check it against `--reveal` and say what they got right and what they missed.
+- `scripts/reset_db.py` ends a drill. Remind them to reset before writing new worklist SQL.
+
+## How we work
+
+- **Scope:** if something grows beyond its story, flag it before building. New ideas go into the README backlog as proposals with acceptance criteria; build them only after the product owner accepts them.
+- **Commits:** one story or bug fix per commit, with a clear message. Commit with the repository owner's own git identity. No `Co-Authored-By` lines, session links, or other AI attribution in commits or branch names. Never rewrite history.
+- **Done means verified:** for each story, say which acceptance criteria were checked and how (a query, a test, a screenshot), and which are waiting on the product owner.
+- **No hidden SQL:** every query the app runs lives in a `.sql` file and appears in the SQL console's query log.
+- **Teach:** name the concepts in use (ETL, idempotency, acceptance criteria, point-in-time reporting, and so on), briefly, and push toward analyst language over engineer language.
+- **Style:** plain, direct, detailed without padding. No em dashes in anything written for the product owner, including docs and commit messages.
+- **Shell:** bash. On Windows that means Git Bash, not PowerShell.
+
+## Commands
+
+The virtual environment's Python is `.venv/Scripts/python.exe` on Windows and `.venv/bin/python` elsewhere; `python` below means that one.
+
+```bash
+scripts/setup.sh                                                   # first-time setup from a fresh clone
+python -m streamlit run app/main.py                                # the app
+python etl/load.py --input synthea/output/fhir --db data/census.db # reload data (idempotent)
+python scripts/inject_scenario.py --list                           # drills
+python scripts/reset_db.py                                         # restore clean data, end drills
+python -m pytest -q                                                # tests
+```
+
+## Map
+
+- `etl/`: FHIR to SQLite load (`load.py`), schema, simulated MAR (story 1.5), clean copy for resets.
+- `app/`: Streamlit pages (`views/`), the query runner (`query_runner.py`), page state (`state.py`).
+- `sql/`: one file per query the app runs.
+- `scripts/`: data generation, setup, drills.
+- `docs/`: `SCENARIOS.md` (drills), `PRACTICE.md` (how a practice shift works).
+- `tests/`: pytest; tests build their own small databases and never touch `data/census.db`.
+
+All data is synthetic (Synthea). Nothing here is clinical guidance.
