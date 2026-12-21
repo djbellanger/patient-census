@@ -92,8 +92,8 @@ Clinical tables are rebuilt on every ETL run. `etl_run` and `vital_threshold` ar
 - **Done when:** the results match a hand-checked sample of 5 patients.
 
 ### F3. Worklist: No allergy record
-- Shows patients with no AllergyIntolerance entry at all, which can't be told apart from "never asked."
-- **Done when:** the count equals total patients minus patients with an allergy row, checked in the console.
+- Shows living patients with no AllergyIntolerance entry at all, which can't be told apart from "never asked."
+- **Done when:** the count equals living patients minus living patients with an allergy row, checked in the console.
 
 ### F4. Worklist: Abnormal recent vitals
 - Shows each patient's latest heart rate, systolic BP, temperature, SpO2, and respiratory rate, flagged against `vital_threshold`.
