@@ -1,0 +1,81 @@
+# Practice shift
+
+How to work this repo like a shift as a clinical applications analyst. One shift takes about 30 to 60 minutes. Use the virtual environment's Python for every command (`.venv/Scripts/python.exe` on Windows, `.venv/bin/python` elsewhere); it's written `python` below.
+
+## 1. Clock in
+
+```bash
+git pull                              # get the latest code
+python scripts/reset_db.py            # start from clean data
+python -m streamlit run app/main.py   # open the app (leave it running)
+```
+
+`reset_db.py` should end with `After reset: ... (matches clean copy)`.
+
+## 2. Morning checks
+
+Real analysts start with a quick look that the data is healthy before anyone calls.
+
+- **Census page:** note the summary row (living patients and each worklist's count). Once your worklist SQL is written, record these numbers in your own notes as your **baseline**. A count that moves without a reason is the first sign of a problem.
+- **SQL console, query tab:** `SELECT * FROM etl_run ORDER BY run_id DESC LIMIT 3` shows when the data last loaded and whether any file failed.
+- `SELECT * FROM drill_log` should be empty at clock-in.
+
+## 3. Get a ticket
+
+Pick one:
+
+- **Named drill:** ask for a ticket (in a Claude chat, or from a teammate). It names a scenario from [SCENARIOS.md](SCENARIOS.md) and describes the symptom the way a nurse or manager would. Apply it:
+  ```bash
+  python scripts/inject_scenario.py <scenario>
+  ```
+- **Mystery shift:** apply a secret scenario and find it from your morning checks alone:
+  ```bash
+  python scripts/inject_scenario.py --random
+  ```
+
+Each run picks a different target, so repeating a scenario is still real practice.
+
+## 4. Investigate
+
+Work only from the symptom and the data.
+
+1. **Reproduce it.** Find the symptom on a page, or with a query in the console. If you can't reproduce it, you can't confirm a fix.
+2. **Narrow it.** Which worklist, which table, which patient or order? Compare against your baseline counts.
+3. **Find the cause.** Look at the rows themselves: duplicates, NULLs, values out of range, dates that don't fit, configuration that changed.
+4. **Measure the impact.** How many patients or orders are affected, and on which worklists?
+
+Every query you run is in the query log, which is your audit trail. If you get stuck, ask Claude Code for a hint. It will coach, not solve (see `CLAUDE.md`).
+
+## 5. Write it up
+
+Close the ticket the way you would at work. Keep your write-ups in your own notes, outside the repo.
+
+```
+Ticket:        (the symptom as reported)
+Reproduced:    (the query or page that shows it, and what it returned)
+Root cause:    (what is wrong in the data, and how you know)
+Impact:        (which patients, orders, or worklists, and how many)
+Fix:           (data fix, configuration fix, or a change to the build)
+Prevention:    (a check or alert that would catch it next time)
+Time spent:
+```
+
+## 6. Check your answer
+
+```bash
+python scripts/inject_scenario.py --reveal
+```
+
+Compare the answer key to your write-up. A miss is useful: note what check would have found it faster.
+
+## 7. Clock out
+
+```bash
+python scripts/reset_db.py
+```
+
+Always reset before writing or changing worklist SQL, so your queries are built against clean data. Ended drills can still be checked later with `--reveal <drill id>`.
+
+## Between shifts: the worklist SQL
+
+The four `sql/` stubs are the build work. Each header is the spec. Write a query, save the file, and the page picks it up on the next click; mistakes show SQLite's message on the page and in the query log. Ask Claude Code to review a query against its stub, and it will explain mistakes without rewriting your SQL.
