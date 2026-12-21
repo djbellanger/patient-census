@@ -146,6 +146,10 @@ Clinical tables are rebuilt on every ETL run. `etl_run` and `vital_threshold` ar
   - **Done when:** every successful ETL run saves a clean copy; the reset restores it exactly; the reset prints a fingerprint of the database before and after and whether each matches the clean copy; and a test proves a reset after every scenario gives back the clean copy.
 - [ ] 5.3 `docs/SCENARIOS.md`: list of available scenarios with a one-line description each (no answers in the repo)
   - **Done when:** every scenario in `inject_scenario.py --list` is in the doc, described by the symptom a user would report, never by the rows it changes.
+- [ ] 5.4 `high_crit_allergies` scenario: practice data for ticket #1002 (all 246 Synthea allergies are `low`, so #1002 has nothing to find)
+  - Adds new allergy rows only and changes no existing row. Injected rows have an `allergy_id` starting with `injected-`. Allergens come from ones already in the data. Targets are random every run.
+  - Practice data, not a hidden problem, so `--random` never picks it.
+  - **Done when:** each run creates at least 3 living patients with 2 or more high-criticality allergies (positive cases, must appear in #1002); 1 living patient with exactly 1 high allergy (boundary case, must not appear); 1 deceased patient with 2 or more high allergies (negative case, must not appear); and 1 living patient with 2 high allergies plus at least 1 low allergy (its count must be 2, not its total allergies); the injected rows are clearly marked and `reset_db.py` removes every one, proven by a test; the answer key in `data/drills/` lists which patients should and shouldn't appear; and `docs/SCENARIOS.md` lists it with a one-line description and no answers or patient IDs.
 
 Purpose: Claude chat gives me ticket-style drills, and I investigate them with my own SQL in the console.
 
@@ -177,6 +181,9 @@ Purpose: Claude chat gives me ticket-style drills, and I investigate them with m
   - Only synthetic data and this project's table names. No real patient data, real hospital queries, or employer table names.
   - `sql/LIBRARY.md` is the table of contents: every script's title, one-line purpose (its Ask), and patterns, plus a section per pattern listing the scripts that use it.
   - **Done when:** the save form asks for Title, Ask, and Pattern (required) and Gotchas and Dialect (optional; a blank Dialect is marked for review), fills Author and Date, and writes the 7-line header; headers can run over several comment lines; the Library tab shows every header field and search covers all of them; `sql/LIBRARY.md` is rebuilt on every save and delete, and a script rebuilds it after hand edits; a test fails if `sql/LIBRARY.md` is out of step with the files; the library is seeded with practice tickets #1001 (anti-join, two versions) and #1002 (GROUP BY / HAVING), with the gotchas hit on #1002.
+- [ ] 8.3 Practice tickets: `docs/TICKETS.md` and library stubs
+  - `docs/TICKETS.md` lists practice tickets #1003 to #1007 in the requester's words, with the pattern each one practices and a suggested order. No SQL, no answers.
+  - **Done when:** each ticket's data is checked to exist before it is written up (any ticket the data can't support is reported, not quietly changed); each ticket has a header-only stub in `sql/library/` with the 8.2 header (Pattern filled in, Gotchas blank), marked "SQL to add"; and `sql/LIBRARY.md` is rebuilt.
 
 **Later (v2 ideas)**
 - "Pull live" button against the public HAPI FHIR test server
