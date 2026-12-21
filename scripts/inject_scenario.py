@@ -172,6 +172,75 @@ def unparsed_frequency(conn, rng):
             "old_dosage_text": old_text, "new_dosage_text": text}
 
 
+def high_crit_allergies(conn, rng):
+    """Practice data for ticket #1002, not a hidden problem. Synthea marks
+    every allergy low criticality, so #1002 has nothing to find. This adds
+    new high-criticality allergy rows (allergy_id starts with "injected-")
+    and changes no existing row. Five kinds of patient, each picked at
+    random: positives, a positive that also has low allergies, a boundary
+    case with one high allergy, and a deceased negative case."""
+    allergens = conn.execute("SELECT code, display FROM allergy WHERE code IS NOT NULL "
+                             "GROUP BY code, display ORDER BY code").fetchall()
+    if len(allergens) < 3:
+        raise NoTarget("fewer than 3 allergens in the data to reuse")
+    counts = {}                                    # patient_id -> (high, other)
+    for pid, deceased in conn.execute("SELECT patient_id, deceased FROM patient ORDER BY patient_id"):
+        counts[pid] = (deceased, 0, 0)
+    for pid, crit in conn.execute("SELECT patient_id, criticality FROM allergy ORDER BY allergy_id"):
+        if pid in counts:
+            d, high, other = counts[pid]
+            counts[pid] = (d, high + (crit == "high"), other + (crit != "high"))
+    no_allergy = [p for p, (d, h, o) in counts.items() if not d and h == 0 and o == 0]
+    low_only = [p for p, (d, h, o) in counts.items() if not d and h == 0 and o > 0]
+    dead = [p for p, (d, h, o) in counts.items() if d and h == 0]
+    if len(no_allergy) + len(low_only) < 5 or len(no_allergy) < 3 or not dead:
+        raise NoTarget("not enough living patients without high allergies, or no deceased patient")
+
+    positives = rng.sample(no_allergy, 3)
+    rest = [p for p in low_only + no_allergy if p not in positives]
+    mixed, boundary = rng.sample(low_only, 2) if len(low_only) >= 2 else rng.sample(rest, 2)
+    deceased = rng.choice(dead)
+
+    n = 0
+
+    def add(pid, criticality, how_many):
+        nonlocal n
+        have = {c for (c,) in conn.execute("SELECT code FROM allergy WHERE patient_id = ?", (pid,))}
+        for code, display in rng.sample([a for a in allergens if a[0] not in have], how_many):
+            n += 1
+            conn.execute("INSERT INTO allergy VALUES (?, ?, ?, ?, ?)",
+                         (f"injected-{n:03d}-{rng.getrandbits(32):08x}", pid, code, display,
+                          criticality))
+
+    for pid in positives:
+        add(pid, "high", rng.choice([2, 3]))
+    for pid in (mixed, boundary):                   # make sure each has a low allergy
+        if counts[pid][2] == 0:
+            add(pid, "low", 1)
+    add(mixed, "high", 2)
+    add(boundary, "high", 1)
+    add(deceased, "high", rng.choice([2, 3]))
+
+    def high(pid):
+        return conn.execute("SELECT count(*) FROM allergy WHERE patient_id = ? AND criticality = 'high'",
+                            (pid,)).fetchone()[0]
+
+    def total(pid):
+        return conn.execute("SELECT count(*) FROM allergy WHERE patient_id = ?", (pid,)).fetchone()[0]
+
+    return {
+        "note": "Ticket #1002 should return exactly the 'should_appear' patients, with these counts.",
+        "should_appear": {pid: high(pid) for pid in positives + [mixed]},
+        "should_not_appear": {
+            "boundary_exactly_one_high": boundary,
+            "negative_deceased_with_high": deceased,
+        },
+        "trap_mixed_high_and_low": {"patient_id": mixed, "high": high(mixed),
+                                    "all_allergies": total(mixed)},
+        "injected_rows": n,
+    }
+
+
 # name: (function, the symptom a user would report)
 SCENARIOS = {
     "duplicate_patient": (duplicate_patient,
@@ -187,7 +256,13 @@ SCENARIOS = {
     "unparsed_frequency": (unparsed_frequency,
                            "A nurse says a patient's scheduled medication is overdue, but it "
                            "isn't on the overdue worklist."),
+    "high_crit_allergies": (high_crit_allergies,
+                            "Practice data, not a hidden problem: adds high-criticality allergies "
+                            "so ticket #1002 has cases to find."),
 }
+
+# Practice data isn't a mystery, so --random never picks these.
+NOT_RANDOM = {"high_crit_allergies"}
 
 
 # ------------------------------------------------------------------ running
@@ -265,13 +340,17 @@ def main():
     if not (args.scenario or args.random):
         parser.error("name a scenario, or use --random, --list, or --reveal")
 
-    name = args.scenario or random.SystemRandom().choice(sorted(SCENARIOS))
+    name = args.scenario or random.SystemRandom().choice(sorted(set(SCENARIOS) - NOT_RANDOM))
     try:
         drill_id = inject(args.db, name)
     except NoTarget as exc:
         sys.exit(f"Couldn't apply {name}: {exc}.")
     shown = "a secret scenario" if args.random else name
     print(f"Drill {drill_id} started ({shown}).")
+    if name in NOT_RANDOM:
+        print("Practice data added. Run your query for the matching ticket in the console.")
+        print("--reveal shows the expected result; reset_db.py removes the practice data.")
+        return
     print("Investigate with your own SQL in the console. drill_log shows a drill is active.")
     print("When you've written up your finding: --reveal to check it, then reset_db.py to end it.")
 

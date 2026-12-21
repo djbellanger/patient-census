@@ -22,7 +22,11 @@ def build(folder):
     patients = [(f"p{i}", f"Patient {i}", f"19{50 + i}-03-0{i % 9 + 1}",
                  "female" if i % 2 else "male", 0, None) for i in range(1, 9)]
     conn.executemany("INSERT INTO patient VALUES (?,?,?,?,?,?)", patients)
-    conn.execute("INSERT INTO allergy VALUES ('a1','p1','111','Peanut','high')")
+    conn.execute("INSERT INTO patient VALUES ('p9','Patient 9','1940-01-01','male',1,'2026-01-01')")
+    conn.executemany("INSERT INTO allergy VALUES (?,?,?,?,?)", [
+        ("a1", "p1", "111", "Peanut", "high"),
+        ("a2", "p2", "222", "Latex", "low"),
+        ("a3", "p3", "333", "Shellfish", "low")])
     for i in range(1, 9):
         conn.execute("INSERT INTO medication_request VALUES (?,?,?,?,?,?,?,?,?)",
                      (f"r{i}", f"p{i}", "314076", "lisinopril 10 MG Oral Tablet", "active",

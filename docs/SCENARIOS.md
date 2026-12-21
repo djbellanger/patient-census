@@ -9,6 +9,7 @@ Each scenario puts one realistic data problem into `data/census.db`. The descrip
 | `bad_timestamp` | The vitals worklist shows a reading that doesn't make sense for today. |
 | `changed_threshold` | The abnormal vitals worklist changed size overnight, and nobody changed the SQL. |
 | `unparsed_frequency` | A nurse says a patient's scheduled medication is overdue, but it isn't on the overdue worklist. |
+| `high_crit_allergies` | Practice data, not a hidden problem: adds high-criticality allergies so ticket #1002 has cases to find. |
 
 ## Running a drill
 
@@ -20,6 +21,7 @@ python scripts/inject_scenario.py --reveal               # answer key, after you
 python scripts/reset_db.py                               # end the drill, restore clean data
 ```
 
+- `--random` picks only the hidden-problem scenarios, never practice data like `high_crit_allergies`.
 - `drill_log` in the database shows that a drill is active, never what changed.
 - Answer keys live in `data/drills/`, which is gitignored. Don't open them until you've written up your finding.
 - A reset ends every active drill. Ended drills can still be checked with `--reveal <drill id>`.
