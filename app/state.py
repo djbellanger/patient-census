@@ -3,7 +3,8 @@
 Streamlit reruns the whole page script on every click. To keep the query
 log honest (one entry per query that actually hit the database, not one
 per rerun), named query results are cached for this browser session and
-reused until the parameters change or the ETL reloads the database.
+reused until the parameters change, the .sql file is saved, or the ETL
+reloads the database.
 """
 
 import os
@@ -28,7 +29,11 @@ def run_named(name, params=None):
     """Run sql/<name>.sql, logging it only when it actually runs."""
     cache = st.session_state.setdefault("named_cache", {})
     db_version = DB_PATH.stat().st_mtime if DB_PATH.exists() else None
-    key = (name, tuple(sorted((params or {}).items())), db_version)
+    sql_file = query_runner.SQL_DIR / f"{name}.sql"
+    sql_version = sql_file.stat().st_mtime_ns if sql_file.exists() else None
+    # Saving an edit to the .sql file changes sql_version, so the page
+    # runs the new query instead of showing the cached result.
+    key = (name, tuple(sorted((params or {}).items())), db_version, sql_version)
     if key not in cache:
         cache[key] = query_runner.run_named(DB_PATH, name, query_log(), params)
     return cache[key]
