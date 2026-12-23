@@ -173,6 +173,9 @@ Purpose: Claude chat gives me ticket-style drills, and I investigate them with m
   - **Done when:** it covers who writes the worklist SQL, review without rewriting, one story per commit attributed only to the product owner, flagging scope, teaching concept names, no em dashes, and how to behave during a drill; and it holds nothing personal.
 - [ ] 7.3 `docs/PRACTICE.md`: how a practice shift works
   - **Done when:** it walks a shift from clock-in to clock-out: reset, get a ticket, investigate in the console, write up the finding, check the answer, reset.
+- [x] 7.4 Clock in and clock out: one step to start a practice shift and one to end it
+  - As an analyst, I want one script to start my shift and one to end it, so I never skip a step or start on dirty data.
+  - **Done when:** `scripts/clock_in.sh` works from any folder, gets the latest code, restores clean data, waits for my OK, then launches the app; `scripts/clock_out.sh` lists work not committed or pushed, waits for my OK, stops only this app, and restores clean data; neither ends an active drill without asking; neither commits, pushes, or deletes my work; failing to get the latest code is a warning, not a stop; the app opens on this computer only, not to the network; and on Windows both can be started with a double-click.
 
 **Epic 8: SQL library**
 - [ ] 8.1 Save, find, and reuse my own SQL from the console
@@ -239,6 +242,13 @@ Then start the app. The setup script prints the exact command; it is one of thes
 ```bash
 .venv/Scripts/python.exe -m streamlit run app/main.py   # Windows (Git Bash)
 .venv/bin/python -m streamlit run app/main.py           # Linux or macOS
+```
+
+After the first setup, start and end each shift with these. On Windows, you can double-click `Clock in.bat` and `Clock out.bat` instead.
+
+```bash
+scripts/clock_in.sh    # latest code, clean data, then the app once you say yes
+scripts/clock_out.sh   # shows uncommitted work, stops the app, clean data
 ```
 
 Useful afterward (use the same Python path as above):

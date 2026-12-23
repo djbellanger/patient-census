@@ -5,12 +5,10 @@ How to work this repo like a shift as a clinical applications analyst. One shift
 ## 1. Clock in
 
 ```bash
-git pull                              # get the latest code
-python scripts/reset_db.py            # start from clean data
-python -m streamlit run app/main.py   # open the app (leave it running)
+scripts/clock_in.sh
 ```
 
-`reset_db.py` should end with `After reset: ... (matches clean copy)`.
+On Windows, you can double-click `Clock in.bat` instead. It gets the latest code, restores clean data, and waits for your OK before it opens the app. Before you type `y`, check that the reset ends with `After reset: ... (matches clean copy)`. If a drill is still active, it asks before ending it. Leave the window open while you work.
 
 ## 2. Morning checks
 
@@ -74,8 +72,10 @@ Compare the answer key to your write-up. A miss is useful: note what check would
 ## 7. Clock out
 
 ```bash
-python scripts/reset_db.py
+scripts/clock_out.sh
 ```
+
+On Windows, you can double-click `Clock out.bat` instead. It lists work you haven't committed or pushed, stops the app, and restores clean data. It never commits for you. Stopping the app clears the query log, so save any query you want to keep first.
 
 Always reset before writing or changing worklist SQL, so your queries are built against clean data. Ended drills can still be checked later with `--reveal <drill id>`.
 

@@ -42,6 +42,8 @@ The virtual environment's Python is `.venv/Scripts/python.exe` on Windows and `.
 
 ```bash
 scripts/setup.sh                                                   # first-time setup from a fresh clone
+scripts/clock_in.sh                                                # start a shift: pull, reset, confirm, launch
+scripts/clock_out.sh                                               # end a shift: show unsaved work, stop the app, reset
 python -m streamlit run app/main.py                                # the app
 python etl/load.py --input synthea/output/fhir --db data/census.db # reload data (idempotent)
 python scripts/inject_scenario.py --list                           # drills
