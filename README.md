@@ -137,7 +137,9 @@ Clinical tables are rebuilt on every ETL run. `etl_run` and `vital_threshold` ar
 **Epic 4: Portfolio polish**
 - [ ] 4.1 Screenshots and a short demo GIF in this README
 - [ ] 4.2 "What I learned" section written by the product owner
-- [ ] 4.3 Data dictionary doc (each table and column in plain English)
+- [x] 4.3 Data dictionary: `docs/DATA_DICTIONARY.md` and a page in the app
+  - As an analyst, I want to look up what a table means while I'm investigating, so I don't guess at what the data says.
+  - **Done when:** every table and column in the schema is covered in plain English, with what one row is (the grain), whether the same patient can appear twice, and gotchas; a test fails if a table or column is missing; a "Data dictionary" page in the sidebar shows the document, with a picker to jump to one table; tables drafted by Claude are marked "needs my review"; the page is readable in both themes (checked with screenshots); and all tests pass.
 
 **Epic 5: Analyst drills**
 - [ ] 5.1 `scripts/inject_scenario.py`: apply a named, reversible data problem to `census.db` (examples: duplicate patient, missed dose, bad timestamp, changed threshold, order with unparsed frequency)

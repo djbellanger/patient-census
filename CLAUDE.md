@@ -56,7 +56,7 @@ python -m pytest -q                                                # tests
 - `app/`: Streamlit pages (`views/`), the query runner (`query_runner.py`), page state (`state.py`).
 - `sql/`: one file per query the app runs; `sql/library/` holds the product owner's saved queries, indexed in `sql/LIBRARY.md`.
 - `scripts/`: data generation, setup, drills.
-- `docs/`: `SCENARIOS.md` (drills), `TICKETS.md` (practice request tickets), `PRACTICE.md` (how a practice shift works).
+- `docs/`: `DATA_DICTIONARY.md` (what each table and column means; update it with any schema change), `SCENARIOS.md` (drills), `TICKETS.md` (practice request tickets), `PRACTICE.md` (how a practice shift works).
 - `tests/`: pytest; tests build their own small databases and never touch `data/census.db`.
 
 All data is synthetic (Synthea). Nothing here is clinical guidance.
