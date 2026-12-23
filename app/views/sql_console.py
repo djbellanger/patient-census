@@ -1,4 +1,4 @@
-"""F5 SQL console. Story 2.3 (query log tab), story 2.4 (query tab), and
+"""F5 SQL console. Story 2.3 (query log tab), stories 2.4 and 2.5 (query tab), and
 stories 8.1 and 8.2 (library tab)."""
 
 import sqlite3
@@ -6,8 +6,10 @@ import sqlite3
 import pandas as pd
 import streamlit as st
 
+import dictionary
 import library
 import query_runner
+import sql_helper
 from state import DB_PATH, query_log
 
 EXAMPLE = "SELECT name, birth_date, sex\nFROM patient\nWHERE deceased = 0\nLIMIT 20"
@@ -31,7 +33,7 @@ def apply_pending_load():
     Streamlit won't let a widget's value change after the widget is drawn,
     so "Load" stores the query and reruns; this runs before the box exists.
     """
-    st.session_state.setdefault("console_sql", EXAMPLE)
+    st.session_state.setdefault("console_sql", "")
     pending = st.session_state.pop("pending_load", None)
     if pending:
         name, sql = pending
@@ -68,7 +70,9 @@ def render_query_tab():
     """Story 2.4: read-only ad hoc SQL with a 1,000-row cap."""
     st.caption(f"Read-only. SELECT or WITH only, one statement, first "
                f"{query_runner.ROW_CAP:,} rows shown.")
-    sql = st.text_area("SQL", height=180, key="console_sql")
+    render_builder()
+    sql = st.text_area("SQL", height=180, key="console_sql",
+                       placeholder=f"Build it with the bar above, or type it here. For example:\n\n{EXAMPLE}")
     if st.button("Run", type="primary"):
         st.session_state.console_result = None
         st.session_state.console_error = None
@@ -92,6 +96,115 @@ def render_query_tab():
         st.dataframe(pd.DataFrame(result.rows, columns=result.columns),
                      use_container_width=True, hide_index=True)
         render_save_form(result.sql)
+
+
+def change_sql(new_sql):
+    """Replace the text in the SQL box, keeping the old text for Undo.
+
+    Runs as a button callback, before the box is redrawn, which is the
+    only time Streamlit allows a widget's value to change.
+    """
+    state = st.session_state
+    if state.console_sql != state.get("console_built"):
+        state.console_history = []               # typed or loaded since: undo starts from here
+    state.console_history.append(state.console_sql)
+    state.console_sql = state.console_built = new_sql
+
+
+def add_piece(piece, item=False, table=None):
+    if table:
+        st.session_state.console_table = table   # so FROM can suggest the table you just used
+    change_sql(sql_helper.insert(st.session_state.console_sql, piece, item))
+
+
+def add_typed(key, convert):
+    """Add what was typed in the bar's own text box: a value or a new column name."""
+    text = convert(st.session_state[key]) if st.session_state[key].strip() else ""
+    if text:
+        change_sql(sql_helper.insert(st.session_state.console_sql, text))
+
+
+def undo_change():
+    st.session_state.console_sql = st.session_state.console_built = st.session_state.console_history.pop()
+
+
+def render_builder():
+    """Story 2.5: one bar that offers only what can come next in the query.
+
+    Table and column names come from the data dictionary, so no query runs here.
+    """
+    state = st.session_state
+    sql = state.console_sql
+    step = sql_helper.next_step(sql)
+    with st.container(border=True):
+        where, undo, clear = st.columns([5, 1.2, 1.2], vertical_alignment="center")
+        used = sql_helper.path(sql)
+        where.markdown((" → ".join(used) + "  \n" if used else "") + f"**{step.prompt}**")
+        undo.button("Undo", key="build_undo", on_click=undo_change, use_container_width=True,
+                    disabled=not state.get("console_history") or state.get("console_built") != sql,
+                    help="Takes back the last piece, if you haven't typed since.")
+        clear.button("Clear", key="build_clear", on_click=change_sql, args=("",),
+                     use_container_width=True, disabled=not sql)
+        render_picker(step, sql)
+        per_row = 5
+        for start in range(0, len(step.pieces), per_row):
+            for column, piece in zip(st.columns(per_row), step.pieces[start:start + per_row]):
+                meaning, example = sql_helper.PIECES[piece]
+                column.button(piece.replace("*", "\\*"), key=f"build_{piece}", help=f"{meaning}\n\n`{example}`",
+                              on_click=add_piece, args=(piece, piece in {"*", "COUNT(*)", "CASE"}),
+                              use_container_width=True)
+
+
+def render_picker(step, sql):
+    """The one input this step needs, with its Add button."""
+    if not step.picker:
+        return
+    _, sections = dictionary.load()
+    used = sql_helper.tables_used(sql, sections)
+    if step.picker == "column":
+        left, middle, add = st.columns([3, 3, 1.4], vertical_alignment="bottom")
+        choices = used or list(sections)         # after FROM, only the tables in the query
+        suggested = state_table(choices)
+        table = left.selectbox("Table", choices, index=choices.index(suggested),
+                               key=f"build_table_{'_'.join(used)}")
+        meanings = dictionary.columns(sections[table])
+        name = middle.selectbox("Column", list(meanings), key=f"build_column_{table}")
+        prefix = len(used) > 1
+        if not used:
+            prefix = st.checkbox("I'm going to join tables", key="build_prefix",
+                                 help="Writes `patient.name` instead of `name`, so SQL knows which "
+                                      "table you mean when two tables share a column name.")
+        add.button("Add", key="build_add", type="primary", use_container_width=True, on_click=add_piece,
+                   args=(f"{table}.{name}" if prefix else name, True, table))
+        st.caption(f"**{name}:** {meanings[name]}")
+    elif step.picker == "table":
+        left, add = st.columns([6, 1.4], vertical_alignment="bottom")
+        choices = [t for t in sections if t not in used]
+        table = left.selectbox("Table", choices, index=choices.index(state_table(choices)), key="build_from")
+        add.button("Add", key="build_add", type="primary", use_container_width=True,
+                   on_click=add_piece, args=(table,))
+        grain = sections[table].split("**One row is:** ")[1].splitlines()[0]
+        st.caption(f"**One row is:** {grain}")
+    elif step.picker == "operator":
+        left, add = st.columns([6, 1.4], vertical_alignment="bottom")
+        choice = left.selectbox("Comparison", list(sql_helper.OPERATORS), key="build_operator",
+                                format_func=lambda o: f"{o}   {sql_helper.OPERATORS[o]}")
+        add.button("Add", key="build_add", type="primary", use_container_width=True,
+                   on_click=add_piece, args=(choice,))
+    else:
+        naming = step.picker == "name"
+        key = "build_name" if naming else "build_value"
+        with st.form(f"{key}_form", clear_on_submit=True, border=False):
+            left, add = st.columns([6, 1.4], vertical_alignment="bottom")
+            left.text_input("New name" if naming else "Value (words get their quotes for you)", key=key)
+            add.form_submit_button("Add", type="primary", use_container_width=True, on_click=add_typed,
+                                   args=(key, sql_helper.as_name if naming else sql_helper.as_value))
+
+
+def state_table(choices):
+    """The table last picked in the bar, if it's one of the choices."""
+    last = st.session_state.get("console_table")
+    return last if last in choices else choices[0]
 
 
 def render_save_form(sql):

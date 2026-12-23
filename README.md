@@ -127,6 +127,9 @@ Clinical tables are rebuilt on every ETL run. `etl_run` and `vital_threshold` ar
 - [x] 2.2 Shared query runner: loads a `.sql` file, runs it, times it, writes to the query log
 - [x] 2.3 Query log tab
 - [x] 2.4 Read-only query tab with guardrails
+- [x] 2.5 Step-by-step query builder on the Query tab: one bar that starts at SELECT and grows with the query
+  - As an analyst still learning SQL, I want to be offered only the pieces that can come next, so I learn the order of a query and don't have to look up spelling and names.
+  - **Done when:** an empty box offers only SELECT; after each piece, the bar asks one plain question and offers only what can come next; table and column pickers add the exact name and show what it means; after FROM, the column picker lists only the tables in the query; the lists come from the data dictionary, which a test keeps in step with the schema; commas, quotes, and line breaks are handled; every piece explains itself with an example on hover; I can undo step by step and clear the box; it adds one piece at a time and never writes a whole query; and typing by hand still works, with the bar following along.
 
 **Epic 3: Census and worklists**
 - [ ] 3.1 Census view and filters (F1)
