@@ -109,7 +109,7 @@ Clinical tables are rebuilt on every ETL run. `etl_run` and `vital_threshold` ar
 ## Non-goals for v1
 
 - No real patient data, ever.
-- No login or user accounts.
+- No hosted accounts. The Onboarding page has a simple local sign-in (story 7.5) that keeps people who share a computer apart. It is not security for real data.
 - No writing back to a FHIR server.
 - No clinical decision support claims. Worklists are demonstrations.
 
@@ -168,6 +168,10 @@ Purpose: Claude chat gives me ticket-style drills, and I investigate them with m
   - **Done when:** overdue rows are banded (more than 4 hours overdue stands out from 1 to 4 hours); HIGH and LOW flags are colored differently; the meaning is always in the text too; the colors are readable in both themes; and a legend explains the bands.
 - [ ] 6.4 Plain-language column headers: "Hours overdue" instead of `hours_overdue`.
   - **Done when:** every census and worklist table shows readable headers; the SQL column names stay exactly as the stubs specify; and the change lives in the page code only. The SQL console keeps raw column names on purpose, since there you're reading your own query's output.
+- [ ] 6.5 Hospital look: the app feels like a hospital's own system
+  - As an analyst in training, I want the app to look like a real hospital's tool, so I practice the way I'd work.
+  - Colors and fonts use Streamlit's own theming. The welcome banner, ID badge, nine-day route, and ticket card are small HTML pieces in `app/branding.py`.
+  - **Done when:** every page shares the made-up hospital's name, logo, colors, and font; the sidebar groups pages by job; Onboarding opens with a greeting, an ID badge with the signed-in name, and the nine-day route; requests from Dana and Kelly appear as tickets that say Open or Resolved; red still means "abnormal" on the clinical pages; both themes are readable (checked with screenshots); and the app still says it is a demonstration.
 
 **Epic 7: Laptop readiness**
 - [ ] 7.1 One setup path from a fresh clone, on Windows (Git Bash) and Linux
@@ -179,6 +183,20 @@ Purpose: Claude chat gives me ticket-style drills, and I investigate them with m
 - [x] 7.4 Clock in and clock out: one step to start a practice shift and one to end it
   - As an analyst, I want one script to start my shift and one to end it, so I never skip a step or start on dirty data.
   - **Done when:** `scripts/clock_in.sh` works from any folder, gets the latest code, restores clean data, waits for my OK, then launches the app; `scripts/clock_out.sh` lists work not committed or pushed, waits for my OK, stops only this app, and restores clean data; neither ends an active drill without asking; neither commits, pushes, or deletes my work; failing to get the latest code is a warning, not a stop; the app opens on this computer only, not to the network; and on Windows both can be started with a double-click.
+- [ ] 7.5 Onboarding page: the daily checklist inside the app
+  - As an analyst in training, I want my daily checklist inside the app, so my work is tracked in one place.
+  - **Done when:** "Onboarding" is in the sidebar and shows all nine days with checkboxes, copyable commands, and answer boxes; each person registers with a name, email, and password and sees only their own answers; the password is stored only as a one-way hash; answers save as you go to `my_work/`, which git ignores, and a data reset never erases them; a fresh download starts blank; "Publish this day" copies one day to `docs/onboarding/`, only when clicked and never with the email; clock out lists any day that is finished but not published, or changed since; answers can be backed up and restored; no interview answers are in the repo; and all tests pass.
+- [ ] 7.6 Calls: the next onboarding task arrives as a phone call
+  - As an analyst in training, I want the people who need my help to call me, so practice feels like a real shift.
+  - **Done when:** the next open task in a day pops up as an incoming call with a drawn portrait, name, and role; I can answer it or call back later; an answered call stays on the page with the next step; checking a task off brings the next call; "Do not disturb" stops the pop-ups; every task has a caller; no call gives away an answer; and all callers are invented.
+- [ ] 7.7 One icon in, one button out
+  - As an analyst, I want one icon to start my shift and a button in the app to end it, so clocking in and out feels like using a real system.
+  - Replaces the two `.bat` files from 7.4. `scripts/clock_out.sh` stays as a backup.
+  - **Done when:** double-clicking `Wasatch Patient Census.bat` clocks me in and opens the app without extra questions, unless a drill is active or something fails; its first run adds a desktop icon; "Clock out" in the sidebar lists work not committed, not pushed, or not published, and warns about an unsaved query; it asks before it stops the app; clean data is restored after the app stops, unless a drill is active; and it never commits, pushes, or deletes my work.
+- [ ] 7.8 Handle Cleanup: finish the shift's paperwork in one click
+  - As an analyst, I want one button at clock out that publishes, commits, and sends my work, so finished work reaches my portfolio without git commands.
+  - Changes 7.7: the app can now commit and push, but only when this button is clicked.
+  - **Done when:** the clock out window shows Handle Cleanup whenever something is waiting; it shows the name that will be public and lets me correct it, which also updates pages already published; it publishes finished days and closed tickets, commits, and pushes; it stops before committing if a private file or an account's email would be sent; it clears a leftover git lock only when no git command is running; a failed push says the work is still only on this computer; and it never deletes my work or rewrites pushed history.
 
 **Epic 8: SQL library**
 - [ ] 8.1 Save, find, and reuse my own SQL from the console
@@ -192,10 +210,23 @@ Purpose: Claude chat gives me ticket-style drills, and I investigate them with m
 - [ ] 8.3 Practice tickets: `docs/TICKETS.md` and library stubs
   - `docs/TICKETS.md` lists practice tickets #1003 to #1007 in the requester's words, with the pattern each one practices and a suggested order. No SQL, no answers.
   - **Done when:** each ticket's data is checked to exist before it is written up (any ticket the data can't support is reported, not quietly changed); each ticket has a header-only stub in `sql/library/` with the 8.2 header (Pattern filled in, Gotchas blank), marked "SQL to add"; and `sql/LIBRARY.md` is rebuilt.
+- [ ] 8.4 Add or edit SQL from the Library tab
+  - As an analyst, I want to write or fix an entry's SQL on its own card, so I don't have to save it again from the Query tab and retype its notes.
+  - **Done when:** an entry with no SQL shows Add SQL and one with SQL shows Edit SQL; the form edits the SQL and Gotchas and keeps every other field; the query runs before it saves, so SQL that fails or breaks the read-only rules isn't saved; Cancel changes nothing; and `sql/LIBRARY.md` is rebuilt.
+
+**Epic 9: The analyst's job, not only the data**
+- [ ] 9.1 My shift and the Build workspace
+  - As an analyst in training, I want a system to support, change, test, and move to live, so I practice the whole job.
+  - Follows the duties in University of Utah Health's public Application Systems Analyst postings: resolve incidents and work orders, build and test, run unit, application, and integrated test scripts, document, plan communication, and support users. The hospital, the system, and the tickets are invented.
+  - **Done when:** clocking in opens My shift, where the next ticket arrives as a call; a ticket goes from call to questions, Build, Test, change request, Live, and closing note, in that order; I can add, edit, move, and remove fields and try the flowsheet as a nurse; nothing reaches Live without a test at each level, a test that bad input is refused, and an approved request; the board sends back a build that doesn't meet the need, breaks a report, or changes something outside the ticket; Live can be rolled back; a closed ticket can be published to the portfolio; and the first four tickets can each be solved (proven by tests).
+- [ ] 9.2 Messages: a history to look back through
+  - As an analyst in training, I want every call and reply saved by person, so I can check what someone told me.
+  - **Done when:** answered calls, questions I asked, replies, and change board decisions are saved with the time and ticket; I can read one person's thread or everyone's, and search by word or ticket; an answered call doesn't ring again next shift; and the history stays private on this computer.
 
 **Later (v2 ideas)**
 - "Pull live" button against the public HAPI FHIR test server
 - Export a worklist to CSV
+- Google sign-in for the Onboarding page, if the app is ever hosted for other people
 - Patient detail page (timeline of encounters, meds, vitals)
 
 ## Story 1.5: Simulated inpatient MAR
@@ -247,11 +278,11 @@ Then start the app. The setup script prints the exact command; it is one of thes
 .venv/bin/python -m streamlit run app/main.py           # Linux or macOS
 ```
 
-After the first setup, start and end each shift with these. On Windows, you can double-click `Clock in.bat` and `Clock out.bat` instead.
+After the first setup, start and end each shift with these. On Windows, double-click `Wasatch Patient Census.bat` instead. Its first run adds an icon to your desktop. Then end the shift with **Clock out** in the app.
 
 ```bash
 scripts/clock_in.sh    # latest code, clean data, then the app once you say yes
-scripts/clock_out.sh   # shows uncommitted work, stops the app, clean data
+scripts/clock_out.sh   # backup for the Clock out button in the app
 ```
 
 Useful afterward (use the same Python path as above):

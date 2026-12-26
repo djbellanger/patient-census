@@ -7,6 +7,9 @@ synthea/
 # Synthea jar (downloaded by the generation script)
 *.jar
 
+# Onboarding accounts and unpublished answers: private (story 7.5)
+my_work/
+
 # Python
 __pycache__/
 *.pyc

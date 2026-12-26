@@ -1,0 +1,583 @@
+[
+ {
+  "day": 1,
+  "title": "Get access and learn the data",
+  "goal": "You are done when the app is open and you can say what one row means in five tables.",
+  "tasks": [
+   {
+    "id": "d1h",
+    "title": "Check your Java version",
+    "detail": "Run java -version in bash. You need 17 or newer. The updater from java.com only gives you Java 8, so if yours says 1.8 or isn't found, run this, then open a new bash window and check again.",
+    "command": "winget install EclipseAdoptium.Temurin.21.JDK",
+    "answers": []
+   },
+   {
+    "id": "d1b",
+    "title": "First time on this computer: install the app",
+    "detail": "Also needs Python 3.10+ and Git. Wait for \"SETUP COMPLETE\". If patient-census is already here, run only scripts/setup.sh from inside that folder. It is safe to rerun.",
+    "command": "git clone https://github.com/djbellanger/patient-census.git\ncd patient-census\nscripts/setup.sh",
+    "answers": []
+   },
+   {
+    "id": "d1a",
+    "title": "Clock in",
+    "detail": "Do this at the start of every shift, from your patient-census folder. On Windows, double-click the Wasatch Patient Census icon instead. The reset should end with \"matches clean copy\".",
+    "command": "scripts/clock_in.sh",
+    "answers": []
+   },
+   {
+    "id": "d1g",
+    "title": "Launch the app",
+    "detail": "The Wasatch Patient Census icon opens it for you. It is at http://localhost:8501. If it asks for an email in the window, press Enter. Keep that window open while you work and use a second one for other commands.",
+    "command": "",
+    "answers": []
+   },
+   {
+    "id": "d1c",
+    "title": "List the tables",
+    "detail": "Run this in the SQL console, on the Query tab.",
+    "command": "SELECT name\nFROM sqlite_master\nWHERE type = 'table'\nORDER BY name;",
+    "answers": []
+   },
+   {
+    "id": "d1d",
+    "title": "Prove the console is read-only",
+    "detail": "This must be refused. Checking that a system blocks what it should is a negative test.",
+    "command": "DELETE FROM patient;",
+    "answers": []
+   },
+   {
+    "id": "d1e",
+    "title": "Write the grain of five tables",
+    "detail": "Look at five rows of each, swapping the table name. Then finish the sentence \"One row is...\"",
+    "command": "SELECT * FROM patient LIMIT 5;",
+    "answers": [
+     {
+      "id": "g_patient",
+      "label": "patient"
+     },
+     {
+      "id": "g_encounter",
+      "label": "encounter"
+     },
+     {
+      "id": "g_allergy",
+      "label": "allergy"
+     },
+     {
+      "id": "g_medication_request",
+      "label": "medication_request"
+     },
+     {
+      "id": "g_medication_admin",
+      "label": "medication_admin"
+     }
+    ]
+   },
+   {
+    "id": "d1f",
+    "title": "Answer the nurse question",
+    "detail": "",
+    "command": "",
+    "answers": [
+     {
+      "id": "q_med",
+      "label": "What is the difference between medication_request and medication_admin, and why would a nurse care?"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "day": 2,
+  "title": "Work your first ticket",
+  "goal": "Ticket #1003, from Dana: \"For staffing planning, can you tell me how many living patients we have in each age group: under 18, 18 to 64, and 65 and over? Split by sex if you can.\"",
+  "tasks": [
+   {
+    "id": "d2a",
+    "title": "Restate the ask",
+    "detail": "Confirm the request before you write SQL. Which patients count, and age as of what date?",
+    "command": "",
+    "answers": [
+     {
+      "id": "t_ask",
+      "label": "What Dana needs, in your words"
+     }
+    ]
+   },
+   {
+    "id": "d2b",
+    "title": "Find the \"today\" this data uses",
+    "detail": "It is a fixed date, not your computer's clock.",
+    "command": "SELECT as_of FROM simulation_setting;",
+    "answers": []
+   },
+   {
+    "id": "d2c",
+    "title": "Write the query yourself",
+    "detail": "The pattern is CASE bucketing plus GROUP BY. Work in the SQL console, on the Query tab. Rough is fine. Send it to Claude for review.",
+    "command": "",
+    "answers": [
+     {
+      "id": "t_sql",
+      "label": "Your SQL"
+     }
+    ]
+   },
+   {
+    "id": "d2d",
+    "title": "Reconcile the total",
+    "detail": "Your groups must add up to the count of all living patients. Watch the edges: ages 17, 18, 64 and 65.",
+    "command": "",
+    "answers": []
+   },
+   {
+    "id": "d2e",
+    "title": "Reply to Dana, then save the query to your library",
+    "detail": "Lead with the answer and leave out the SQL. To save: run your final query, open Save to library, use the exact title #1003 Census by age band, and tick Replace so it fills in the stub.",
+    "command": "",
+    "answers": [
+     {
+      "id": "t_reply",
+      "label": "Your reply to Dana"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "day": 3,
+  "title": "Build your first worklist",
+  "goal": "Priya needs a worklist of living patients with no allergy record, because \"none recorded\" can't be told apart from \"never asked\".",
+  "tasks": [
+   {
+    "id": "d3a",
+    "title": "Read the spec",
+    "detail": "Open sql/worklist_no_allergy.sql. The header lists the columns, their order and the sort.",
+    "command": "",
+    "answers": []
+   },
+   {
+    "id": "d3b",
+    "title": "Write the query",
+    "detail": "You solved the logic in ticket #1001. The new part is whole-year age at :as_of. What if the birthday hasn't come yet this year? Draft it on the Query tab with '2026-12-21T12:00:00+00:00' in place of :as_of.",
+    "command": "",
+    "answers": [
+     {
+      "id": "b_sql",
+      "label": "Your draft"
+     }
+    ]
+   },
+   {
+    "id": "d3c",
+    "title": "See it on the Worklists page",
+    "detail": "Paste your query below the comments in sql/worklist_no_allergy.sql, change the date back to :as_of, and save. Then open the page. An error there shows SQLite's own message.",
+    "command": "",
+    "answers": []
+   },
+   {
+    "id": "d3d",
+    "title": "Reconcile it",
+    "detail": "Rows on the worklist = living patients minus living patients who have an allergy row.",
+    "command": "",
+    "answers": [
+     {
+      "id": "b_rec",
+      "label": "Your three numbers"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "day": 4,
+  "title": "Find what broke",
+  "goal": "Something changed overnight and nobody knows what. Work only from the data, and don't peek at the answer key.",
+  "tasks": [
+   {
+    "id": "d4a",
+    "title": "Reset, then record your baseline",
+    "detail": "Run the reset. Then pick checks that would expose a changed count, a changed setting, a bad date or a missing value.",
+    "command": ".venv/Scripts/python.exe scripts/reset_db.py",
+    "answers": [
+     {
+      "id": "x_base",
+      "label": "Baseline checks and results"
+     }
+    ]
+   },
+   {
+    "id": "d4b",
+    "title": "Start the incident",
+    "detail": "This applies one secret problem.",
+    "command": ".venv/Scripts/python.exe scripts/inject_scenario.py --random",
+    "answers": []
+   },
+   {
+    "id": "d4c",
+    "title": "Rerun your checks and narrow it down",
+    "detail": "Which table? Which rows? How many patients are affected?",
+    "command": "",
+    "answers": []
+   },
+   {
+    "id": "d4d",
+    "title": "Write up the ticket",
+    "detail": "",
+    "command": "",
+    "answers": [
+     {
+      "id": "x_sym",
+      "label": "Symptom"
+     },
+     {
+      "id": "x_root",
+      "label": "Root cause, and how you know"
+     },
+     {
+      "id": "x_imp",
+      "label": "Impact"
+     },
+     {
+      "id": "x_fix",
+      "label": "Fix, and what would catch it next time"
+     }
+    ]
+   },
+   {
+    "id": "d4e",
+    "title": "Check your answer, then reset",
+    "detail": "Only after the write-up is done.",
+    "command": ".venv/Scripts/python.exe scripts/inject_scenario.py --reveal\n.venv/Scripts/python.exe scripts/reset_db.py",
+    "answers": []
+   }
+  ]
+ },
+ {
+  "day": 5,
+  "title": "Test it and ask for go-live",
+  "goal": "Your allergy worklist is built. Now prove it works to people who weren't in the room.",
+  "tasks": [
+   {
+    "id": "d5a",
+    "title": "Write the test cases",
+    "detail": "Cover a patient who must appear, one who must not, a deceased patient, and someone whose birthday falls right around the as-of date.",
+    "command": "",
+    "answers": [
+     {
+      "id": "y_test",
+      "label": "Test, expected result, actual result"
+     }
+    ]
+   },
+   {
+    "id": "d5b",
+    "title": "Run the automated tests",
+    "detail": "All of them should pass before you ask for approval.",
+    "command": ".venv/Scripts/python.exe -m pytest -q",
+    "answers": []
+   },
+   {
+    "id": "d5c",
+    "title": "Write the change request",
+    "detail": "",
+    "command": "",
+    "answers": [
+     {
+      "id": "y_chg",
+      "label": "What is changing and why"
+     },
+     {
+      "id": "y_risk",
+      "label": "Risk, and who it affects"
+     },
+     {
+      "id": "y_back",
+      "label": "Rollback plan"
+     }
+    ]
+   },
+   {
+    "id": "d5d",
+    "title": "Present it for approval",
+    "detail": "Paste your write-up to Claude, who plays the change board and will push back.",
+    "command": "",
+    "answers": []
+   },
+   {
+    "id": "d5e",
+    "title": "Go live",
+    "detail": "Once approved, commit and push it.",
+    "command": "git add sql/worklist_no_allergy.sql\ngit commit -m \"Story 3.3: no allergy record worklist\"\ngit push",
+    "answers": []
+   }
+  ]
+ },
+ {
+  "day": 6,
+  "title": "Write the Census page",
+  "goal": "The Census page is still empty. It needs one row per living patient, with filters for name, age and sex.",
+  "tasks": [
+   {
+    "id": "d6a",
+    "title": "Read the spec",
+    "detail": "Open sql/census.sql. Note the columns, the sort, and what each filter should do when it is left blank.",
+    "command": "",
+    "answers": []
+   },
+   {
+    "id": "d6b",
+    "title": "Draft it on the Query tab",
+    "detail": "Reuse your age logic from Day 3. The Query tab can't fill in :names, so type test values in their place. The trap is fan-out: a patient with 3 conditions and 10 visits can turn into 30 rows. How will you count conditions without that?",
+    "command": "",
+    "answers": [
+     {
+      "id": "c_sql",
+      "label": "Your draft"
+     }
+    ]
+   },
+   {
+    "id": "d6c",
+    "title": "Send it to Claude for review",
+    "detail": "Fix what comes back, and note what you got wrong.",
+    "command": "",
+    "answers": [
+     {
+      "id": "c_learn",
+      "label": "What I learned"
+     }
+    ]
+   },
+   {
+    "id": "d6d",
+    "title": "Put it in the app",
+    "detail": "Paste it below the comments in sql/census.sql, change your test values back to the :names, and save. Then open the Census page.",
+    "command": "",
+    "answers": []
+   },
+   {
+    "id": "d6e",
+    "title": "Reconcile it",
+    "detail": "With no filters, rows = living patients. A patient with no active conditions shows 0, not blank. Try every filter, and check that each change shows up in the query log.",
+    "command": "",
+    "answers": [
+     {
+      "id": "c_rec",
+      "label": "Your checks and results"
+     }
+    ]
+   },
+   {
+    "id": "d6f",
+    "title": "Commit it",
+    "detail": "Only after review and testing.",
+    "command": "git add sql/census.sql\ngit commit -m \"Story 3.1: census query\"\ngit push",
+    "answers": []
+   }
+  ]
+ },
+ {
+  "day": 7,
+  "title": "Find the latest reading",
+  "goal": "Ticket #1004, from Kelly on med-surg: \"I need each patient's most recent heart rate reading and when it was taken. Just the latest one, not their whole history.\"",
+  "tasks": [
+   {
+    "id": "d7a",
+    "title": "Restate the ask",
+    "detail": "What will one row be? What would you ask Kelly before you start?",
+    "command": "",
+    "answers": [
+     {
+      "id": "k_ask",
+      "label": "What Kelly needs, and your questions"
+     }
+    ]
+   },
+   {
+    "id": "d7b",
+    "title": "Look at one patient's history first",
+    "detail": "Heart rate is LOINC 8867-4 in the observation table. Pick a patient_id and list all their readings, so you know what the right answer looks like for them.",
+    "command": "",
+    "answers": []
+   },
+   {
+    "id": "d7c",
+    "title": "Write the query on the Query tab",
+    "detail": "The pattern is latest record per group. Use ROW_NUMBER or a MAX subquery. What happens if two readings share the same time?",
+    "command": "",
+    "answers": [
+     {
+      "id": "k_sql",
+      "label": "Your SQL"
+     }
+    ]
+   },
+   {
+    "id": "d7d",
+    "title": "Reconcile it",
+    "detail": "Rows = the number of different patients who have a heart rate reading. Then check your one patient by hand.",
+    "command": "",
+    "answers": [
+     {
+      "id": "k_rec",
+      "label": "Your numbers"
+     }
+    ]
+   },
+   {
+    "id": "d7e",
+    "title": "Reply to Kelly, then save it to your library",
+    "detail": "Run your final query, open Save to library, use the exact title #1004 Latest vital per patient, and tick Replace.",
+    "command": "",
+    "answers": [
+     {
+      "id": "k_reply",
+      "label": "Your reply to Kelly"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "day": 8,
+  "title": "Flag abnormal vitals",
+  "goal": "Nurses need each adult patient's latest vitals that fall outside the normal range. You solved the hard half yesterday.",
+  "tasks": [
+   {
+    "id": "d8a",
+    "title": "Read the spec",
+    "detail": "Open sql/worklist_abnormal_vitals.sql, and look up observation and vital_threshold on the Data dictionary page.",
+    "command": "",
+    "answers": []
+   },
+   {
+    "id": "d8b",
+    "title": "Draft it on the Query tab",
+    "detail": "Yesterday was one vital. Now it is each patient and each vital. Order matters: find the latest reading first, then check if it is abnormal. What goes wrong if you do it the other way around?",
+    "command": "",
+    "answers": [
+     {
+      "id": "v_sql",
+      "label": "Your draft"
+     }
+    ]
+   },
+   {
+    "id": "d8c",
+    "title": "Handle the blank limit",
+    "detail": "Oxygen saturation has no high limit. What does SQL do when you compare a number to NULL?",
+    "command": "",
+    "answers": [
+     {
+      "id": "v_null",
+      "label": "Your answer"
+     }
+    ]
+   },
+   {
+    "id": "d8d",
+    "title": "Send it to Claude, then put it in the app",
+    "detail": "After review, paste it below the comments in sql/worklist_abnormal_vitals.sql, change your test date back to :as_of, and save.",
+    "command": "",
+    "answers": []
+   },
+   {
+    "id": "d8e",
+    "title": "Reconcile it",
+    "detail": "Hand-check three patients: one high, one low, and one who is normal now but was abnormal before. The last one must not appear. Confirm there are no children.",
+    "command": "",
+    "answers": [
+     {
+      "id": "v_rec",
+      "label": "Your three patients and results"
+     }
+    ]
+   },
+   {
+    "id": "d8f",
+    "title": "Commit it",
+    "detail": "Only after review and testing.",
+    "command": "git add sql/worklist_abnormal_vitals.sql\ngit commit -m \"Story 3.4: abnormal vitals worklist\"\ngit push",
+    "answers": []
+   }
+  ]
+ },
+ {
+  "day": 9,
+  "title": "Catch overdue meds",
+  "goal": "This is why the project exists: a patient goes long overdue on a medication and nothing warns anyone. It is the hardest query here, so take more than one shift if you need it.",
+  "tasks": [
+   {
+    "id": "d9a",
+    "title": "Read the spec, then explain the rule",
+    "detail": "Open sql/worklist_overdue_meds.sql. If you can't explain the rule in plain words, you aren't ready to write it yet.",
+    "command": "",
+    "answers": [
+     {
+      "id": "o_rule",
+      "label": "When is a dose overdue, in your words?"
+     }
+    ]
+   },
+   {
+    "id": "d9b",
+    "title": "Build it in steps on the Query tab",
+    "detail": "Get each step right before adding the next: 1) active scheduled orders, 2) the latest dose for each, 3) when the next dose is due, 4) how many hours past due. Type test values for the :names: the as-of date from Day 3, 60 for :grace_minutes, 72 for :window_hours.",
+    "command": "",
+    "answers": [
+     {
+      "id": "o_sql",
+      "label": "Your draft"
+     }
+    ]
+   },
+   {
+    "id": "d9c",
+    "title": "Don't lose the never-given orders",
+    "detail": "An order with no doses is the most dangerous kind of overdue. Which kind of join keeps it, and when does its clock start?",
+    "command": "",
+    "answers": [
+     {
+      "id": "o_never",
+      "label": "Your answer"
+     }
+    ]
+   },
+   {
+    "id": "d9d",
+    "title": "Watch the time zones",
+    "detail": "Dose times end in -06:00 or -07:00, but :as_of is in UTC. Comparing them as text gives wrong hours. Look up julianday().",
+    "command": "",
+    "answers": []
+   },
+   {
+    "id": "d9e",
+    "title": "Send it to Claude, then put it in the app",
+    "detail": "After review, paste it below the comments in sql/worklist_overdue_meds.sql, change your test values back to the :names, and save.",
+    "command": "",
+    "answers": []
+   },
+   {
+    "id": "d9f",
+    "title": "Hand-check five patients",
+    "detail": "Work out the hours yourself from the raw doses. Include one never-given order, and one order just inside the 60-minute grace window that must not appear.",
+    "command": "",
+    "answers": [
+     {
+      "id": "o_rec",
+      "label": "Your five patients: expected and actual"
+     }
+    ]
+   },
+   {
+    "id": "d9g",
+    "title": "Present it, then go live",
+    "detail": "Paste your write-up to Claude for change board approval. Commit once it is approved.",
+    "command": "git add sql/worklist_overdue_meds.sql\ngit commit -m \"Story 3.2: overdue medications worklist\"\ngit push",
+    "answers": []
+   }
+  ]
+ }
+]

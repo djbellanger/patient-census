@@ -2,13 +2,17 @@
 
 How to work this repo like a shift as a clinical applications analyst. One shift takes about 30 to 60 minutes. Use the virtual environment's Python for every command (`.venv/Scripts/python.exe` on Windows, `.venv/bin/python` elsewhere); it's written `python` below.
 
+**The rule: progress only counts when it's recorded in the app.** Talking a ticket through in a chat is practice. It becomes progress when the answer is on the Onboarding page or the query is in your library.
+
 ## 1. Clock in
 
 ```bash
 scripts/clock_in.sh
 ```
 
-On Windows, you can double-click `Clock in.bat` instead. It gets the latest code, restores clean data, and waits for your OK before it opens the app. Before you type `y`, check that the reset ends with `After reset: ... (matches clean copy)`. If a drill is still active, it asks before ending it. Leave the window open while you work.
+On Windows, double-click **Wasatch Patient Census** instead. It gets the latest code, restores clean data, and opens the app. In its window, check that the reset ends with `After reset: ... (matches clean copy)`. If a drill is still active, it asks before ending it. Leave the window open while you work.
+
+New here? Open **Onboarding** in the sidebar and create an account. It walks you through your first nine shifts and saves your answers. Forgot your password? Run `python scripts/onboarding_accounts.py --forgot your@email.com`.
 
 ## 2. Morning checks
 
@@ -22,6 +26,7 @@ Real analysts start with a quick look that the data is healthy before anyone cal
 
 Pick one:
 
+- **System ticket:** answer the phone on **My shift**. These are incidents and work orders on a flowsheet you support: ask questions, build, test, get approval, go live, and close it out.
 - **Request ticket:** take the next open ticket in [TICKETS.md](TICKETS.md). These are report requests, not data problems: write the query, check it, and save it to your library (its stub is already there).
 - **Named drill:** ask for a ticket (in a Claude chat, or from a teammate). It names a scenario from [SCENARIOS.md](SCENARIOS.md) and describes the symptom the way a nurse or manager would. Apply it:
   ```bash
@@ -49,7 +54,7 @@ Every query you run is in the query log, which is your audit trail. If you get s
 
 ## 5. Write it up
 
-Close the ticket the way you would at work. Keep your write-ups in your own notes, outside the repo.
+Close the ticket the way you would at work. During your first nine days, write it on the Onboarding page: it stays private until you publish that day to `docs/onboarding/`. After that, keep write-ups in your own notes.
 
 ```
 Ticket:        (the symptom as reported)
@@ -71,11 +76,7 @@ Compare the answer key to your write-up. A miss is useful: note what check would
 
 ## 7. Clock out
 
-```bash
-scripts/clock_out.sh
-```
-
-On Windows, you can double-click `Clock out.bat` instead. It lists work you haven't committed or pushed, stops the app, and restores clean data. It never commits for you. Stopping the app clears the query log, so save any query you want to keep first.
+Press **Clock out** in the app's sidebar. It lists work you haven't committed or pushed, and onboarding days you haven't published, stops the app, and restores clean data. It never commits for you. Stopping the app clears the query log, so save any query you want to keep first.
 
 Always reset before writing or changing worklist SQL, so your queries are built against clean data. Ended drills can still be checked later with `--reveal <drill id>`.
 

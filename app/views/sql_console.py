@@ -1,5 +1,5 @@
 """F5 SQL console. Story 2.3 (query log tab), stories 2.4 and 2.5 (query tab), and
-stories 8.1 and 8.2 (library tab)."""
+stories 8.1, 8.2, and 8.4 (library tab)."""
 
 import sqlite3
 
@@ -232,8 +232,41 @@ def render_save_form(sql):
                     st.warning(str(exc))
 
 
+def close_editor():
+    st.session_state.edit_entry = None
+
+
+def render_edit_form(entry):
+    """Story 8.4: write or change an entry's SQL and Gotchas without retyping its other fields.
+
+    The query runs first, so an entry can't be saved with SQL that fails.
+    """
+    with st.form(f"edit_{entry.slug}"):
+        sql = st.text_area("SQL", value=entry.sql if entry.has_sql else "", height=280,
+                           key=f"edit_sql_{entry.slug}")
+        gotchas = st.text_area("Gotchas: bugs you hit or traps to watch for, and the fix (optional)",
+                               value=entry.gotchas, height=120, key=f"edit_gotchas_{entry.slug}")
+        save, cancel, _ = st.columns([2, 1, 3])
+        saved = save.form_submit_button("Run and save", type="primary")
+        cancel.form_submit_button("Cancel", on_click=close_editor)
+    if not saved:
+        return
+    try:
+        result = query_runner.run_console(DB_PATH, sql, query_log())
+        library.update(entry.slug, sql, gotchas)
+    except (query_runner.RefusedQuery, library.LibraryError) as exc:
+        st.warning(str(exc))
+    except (sqlite3.Error, FileNotFoundError) as exc:
+        st.error(f"Not saved. SQLite error: {exc}")
+    else:
+        close_editor()
+        st.session_state.saved_entry = entry.slug
+        st.toast(f'Saved "{entry.title}". The query returned {len(result.rows):,} rows.')
+        st.rerun()
+
+
 def render_library_tab():
-    """Stories 8.1 and 8.2: browse, search, load, and delete saved queries."""
+    """Stories 8.1, 8.2, and 8.4: browse, search, load, edit, and delete saved queries."""
     all_entries = library.entries()
     if not all_entries:
         st.caption("Your library is empty. Run a query in the Query tab, then use "
@@ -247,9 +280,12 @@ def render_library_tab():
                "index in sql/LIBRARY.md")
 
     confirm = st.session_state.get("confirm_delete")
+    editing = st.session_state.get("edit_entry")
+    saved = st.session_state.pop("saved_entry", None)      # keep the card open after a save
     for entry in found:
         note = library.status(entry)
-        with st.expander(entry.title + (f"  ·  {note}" if note else "")):
+        with st.expander(entry.title + (f"  ·  {note}" if note else ""),
+                         expanded=entry.slug in (editing, saved)):
             # st.text, not markdown: SQL text like -- or * must show as typed
             st.markdown("**Ask**")
             st.text(entry.purpose or "(blank)")
@@ -266,7 +302,14 @@ def render_library_tab():
             st.text(entry.dialect or "Not filled in yet. Ask Claude to review it.")
             st.caption(f"sql/library/{entry.slug}.sql  ·  {entry.author or 'no author'}"
                        + (f"  ·  {entry.date}" if entry.date else ""))
-            load, remove, _ = st.columns([2, 1, 3])
+            if editing == entry.slug:
+                render_edit_form(entry)
+                continue
+            edit, load, remove, _ = st.columns([1.2, 2, 1, 2])
+            if edit.button("Edit SQL" if entry.has_sql else "Add SQL", key=f"edit_open_{entry.slug}",
+                           type="secondary" if entry.has_sql else "primary"):
+                st.session_state.edit_entry = entry.slug
+                st.rerun()
             if load.button("Load into Query tab", key=f"load_{entry.slug}", type="primary",
                            disabled=not entry.has_sql):
                 st.session_state.pending_load = (entry.title, entry.sql)

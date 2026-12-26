@@ -156,6 +156,24 @@ def save(title, ask, pattern, sql, gotchas="", dialect="", author=DEFAULT_AUTHOR
     return parse(path)
 
 
+def update(slug, sql, gotchas, folder=None, index=None):
+    """Story 8.4: change an entry's SQL and Gotchas in place. Every other field is kept."""
+    folder = Path(folder or LIBRARY_DIR)
+    path = folder / f"{slug}.sql"
+    if not path.exists():
+        raise LibraryError("That entry is gone. Reload the page.")
+    try:
+        query_runner.check_console_sql(sql)       # same read-only rules as the Query tab
+    except query_runner.RefusedQuery as exc:
+        raise LibraryError(f"Not saved. {exc}") from exc
+    old = parse(path)
+    text = header(old.title, old.ask, old.pattern, gotchas.strip() or "None noted.", old.dialect,
+                  old.author or DEFAULT_AUTHOR, date.today().isoformat())
+    path.write_text(f"{text}\n\n{sql.strip()}\n", encoding="utf-8")
+    write_index(folder, index)
+    return parse(path)
+
+
 def delete(slug, folder=None, index=None):
     folder = Path(folder or LIBRARY_DIR)
     path = folder / f"{slug}.sql"

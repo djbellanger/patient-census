@@ -16,7 +16,16 @@
 --           SUM(criticality = 'high') is SQLite-only; elsewhere write SUM(CASE WHEN a.criticality = 'high' THEN 1 ELSE 0 END).
 --           String compares: Oracle is case-sensitive ('high' vs 'High'); SQL Server usually isn't (depends on collation).
 -- Author:   Dennis Bellanger
--- Date:     2026-12-21
+-- Date:     2026-12-25
 
--- SQL to add: paste your final query from the #1002 practice session below
--- (header seeded from your notes; the query itself is yours to add).
+SELECT p.name,
+       COUNT(*) AS high_allergy_count,
+       GROUP_CONCAT(a.display, ', ') AS high_allergies
+FROM patient p
+JOIN allergy a
+  ON a.patient_id = p.patient_id
+WHERE p.deceased = 0
+  AND a.criticality = 'high'
+GROUP BY p.patient_id, p.name
+HAVING COUNT(*) >= 2
+ORDER BY high_allergy_count DESC;

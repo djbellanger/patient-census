@@ -32,6 +32,7 @@ A drill is active when `drill_log` has rows or `data/drills/` holds `.json` answ
 - **Commits:** one story or bug fix per commit, with a clear message. Commit with the repository owner's own git identity. No `Co-Authored-By` lines, session links, or other AI attribution in commits or branch names. Never rewrite history.
 - **Done means verified:** for each story, say which acceptance criteria were checked and how (a query, a test, a screenshot), and which are waiting on the product owner.
 - **No hidden SQL:** every query the app runs lives in a `.sql` file and appears in the SQL console's query log.
+- **Progress lives in the app:** work counts only when it's recorded on the Onboarding page or saved to the SQL library. After reviewing an answer or a query, say where in the app to save it.
 - **Teach:** name the concepts in use (ETL, idempotency, acceptance criteria, point-in-time reporting, and so on), briefly, and push toward analyst language over engineer language.
 - **Style:** plain, direct, detailed without padding. No em dashes in anything written for the product owner, including docs and commit messages.
 - **Shell:** bash. On Windows that means Git Bash, not PowerShell.
@@ -43,7 +44,7 @@ The virtual environment's Python is `.venv/Scripts/python.exe` on Windows and `.
 ```bash
 scripts/setup.sh                                                   # first-time setup from a fresh clone
 scripts/clock_in.sh                                                # start a shift: pull, reset, confirm, launch
-scripts/clock_out.sh                                               # end a shift: show unsaved work, stop the app, reset
+scripts/clock_out.sh                                               # backup for the Clock out button in the app
 python -m streamlit run app/main.py                                # the app
 python etl/load.py --input synthea/output/fhir --db data/census.db # reload data (idempotent)
 python scripts/inject_scenario.py --list                           # drills
@@ -59,6 +60,8 @@ python -m pytest -q                                                # tests
 - `sql/`: one file per query the app runs; `sql/library/` holds the product owner's saved queries, indexed in `sql/LIBRARY.md`.
 - `scripts/`: data generation, setup, drills.
 - `docs/`: `DATA_DICTIONARY.md` (what each table and column means; update it with any schema change), `SCENARIOS.md` (drills), `TICKETS.md` (practice request tickets), `PRACTICE.md` (how a practice shift works).
+- `app/workbench.py`: the practice system and its tickets (story 9.1). When coaching a ticket, ask questions and review the test script and change request. Don't read out what a ticket's check looks for.
+- `my_work/`: private onboarding accounts and answers, ignored by git. Don't read, commit, or change it unless asked. Published days are in `docs/onboarding/` (story 7.5).
 - `tests/`: pytest; tests build their own small databases and never touch `data/census.db`.
 
 All data is synthetic (Synthea). Nothing here is clinical guidance.

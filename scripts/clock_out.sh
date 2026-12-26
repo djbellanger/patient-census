@@ -3,7 +3,8 @@
 #
 # Shows work you haven't committed or pushed, waits for your OK, stops the
 # app, and restores clean data. It never commits, pushes, or deletes your
-# work. On Windows you can also double-click "Clock out.bat".
+# work. Normally you press Clock out in the app (story 7.7). This is the
+# backup, for when the app's page is stuck or its window was closed.
 #
 #   scripts/clock_out.sh
 
@@ -26,6 +27,8 @@ report_work() {
   if [ "$ahead" -gt 0 ]; then
     echo "NOT ON GITHUB YET: $ahead commit(s). To send them: git push"
   fi
+  # Story 7.5: finished onboarding days that only exist on this computer.
+  "$PY" scripts/onboarding_accounts.py --waiting || echo "WARNING: couldn't check your onboarding days (see above)."
 }
 
 # Stop only this app: the program must be listening on our port AND be

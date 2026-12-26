@@ -10,7 +10,13 @@
 --           If you add age: SQLite uses date math on strings; Oracle TRUNC(MONTHS_BETWEEN(:as_of, birth_date) / 12);
 --           SQL Server DATEDIFF(year, ...) counts calendar-year boundaries, so subtract 1 when the birthday hasn't come yet.
 -- Author:   Dennis Bellanger
--- Date:     2026-12-21
+-- Date:     2026-12-25
 
--- SQL to add: paste your final query from the #1001 practice session below
--- (header seeded from your notes; the query itself is yours to add).
+SELECT p.name, p.birth_date
+FROM patient p
+WHERE p.deceased = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM allergy a
+    WHERE a.patient_id = p.patient_id
+  )
+ORDER BY p.name;

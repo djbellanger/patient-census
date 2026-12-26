@@ -144,3 +144,27 @@ def test_real_library_headers_are_complete_and_index_is_current():
         missing = [f for f in ("ask", "pattern", "author", "date") if not getattr(e, f)]
         assert not missing, f"{e.slug}.sql is missing: {', '.join(missing)}"
     assert library.index_is_current(), "sql/LIBRARY.md is out of date: run python scripts/library_index.py"
+
+
+def test_update_changes_sql_and_gotchas_and_keeps_the_rest(tmp_path):
+    path = tmp_path / "1003_x.sql"
+    path.write_text("-- Title:    #1003 X\n-- Ask:      How many?\n-- Pattern:  CASE, GROUP BY\n"
+                    "-- Gotchas:\n-- Dialect:  line one\n--           line two\n"
+                    "-- Author:   Someone Else\n-- Date:     2026-12-21\n\n-- SQL to add: write it below.\n",
+                    encoding="utf-8")
+    index = tmp_path / "LIBRARY.md"
+    entry = library.update("1003_x", "SELECT 1", "Trap one\nTrap two", folder=tmp_path, index=index)
+    assert (entry.title, entry.ask, entry.pattern) == ("#1003 X", "How many?", "CASE, GROUP BY")
+    assert (entry.dialect, entry.author) == ("line one\nline two", "Someone Else")
+    assert (entry.sql, entry.gotchas) == ("SELECT 1", "Trap one\nTrap two")
+    assert library.index_is_current(tmp_path, index)
+
+
+def test_update_refuses_empty_or_writing_sql_and_leaves_the_file_alone(tmp_path):
+    index = tmp_path / "LIBRARY.md"
+    entry = library.save("T", "ask", "p", "SELECT 1", folder=tmp_path, index=index)
+    before = (tmp_path / "t.sql").read_bytes()
+    for bad in ("", "DELETE FROM patient"):
+        with pytest.raises(library.LibraryError):
+            library.update(entry.slug, bad, "", folder=tmp_path, index=index)
+    assert (tmp_path / "t.sql").read_bytes() == before
